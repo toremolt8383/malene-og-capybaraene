@@ -29,3 +29,9 @@ En senere fase kan legge til spillerprofiler med kallenavn og kode, synkronisert
 Spillet lagrer spillerne på enheten. Velg navn i spillerlisten for å hente fremgang og figurvalg. En ny spiller kan velge å ta med gjestens fremgang. Spill som gjest er fortsatt tilgjengelig. Navnene brukes bare i nettleseren.
 
 Når deling er på, sender spillet bare en tilfeldig nettleserkode, en øktkode og fremgang per bane til mottaket. Spilleren kan slå av deling under **Bruksstatistikk** på startsiden. Den separate, private spilleroversikten på ChatGPT Sites krever innlogging som eier.
+
+## Fullskjerm og hjemskjerm
+
+Bruk **Fullskjerm** i nettlesere med støtte for det. Forsiden har også **Legg til på hjemskjermen**. På iPad og iPhone viser spillet Safari-stegene for å legge til ikonet og åpne spillet som nettapp. Enkelte nettlesere holder lokal fremgang i nettappen adskilt fra vanlige faner.
+
+Oppdater filoversikten og cacheversjonen i `sw.js` når nye ressurser skal være tilgjengelige uten nett.

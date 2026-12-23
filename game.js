@@ -382,7 +382,8 @@ ui.jump.addEventListener('click', event => {
   if (event.detail === 0 && state === 'running') jumpBuffer = .12;
 });
 window.addEventListener('keydown', event => {
-  if (event.code === 'Escape' && state !== 'menu') showMenu();
+  if (document.querySelector('dialog[open]')) return;
+  if (event.code === 'Escape' && state !== 'menu' && !document.fullscreenElement && !document.webkitFullscreenElement) showMenu();
   if (!['Space', 'ArrowUp'].includes(event.code) || (state !== 'running' && state !== 'retry')) return;
   if (event.code === 'Space' && event.target instanceof HTMLButtonElement && event.target !== ui.jump) return;
   event.preventDefault();

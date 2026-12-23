@@ -138,3 +138,25 @@ header { flex-wrap: wrap; }
 .player-picker { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; font-size: .9rem; }
 .player-picker select { font: inherit; padding: .25rem; max-width: 12rem; border: 1px solid #52786c; border-radius: 7px; background: #fff8df; color: inherit; }
 #copy-player-progress-label { margin-bottom: .85rem; }
+
+.app-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1rem; }
+#app-status { margin: 0; color: #29544a; font-size: .88rem; }
+#app-status:empty { display: none; }
+#install-dialog {
+  width: min(30rem, 100% - 24px); max-height: calc(100svh - 24px);
+  border: 2px solid #184f46; border-radius: 18px; background: #fff8df;
+  color: #153c36; padding: clamp(1rem, 4vw, 1.75rem);
+}
+#install-dialog::backdrop { background: #153c3680; }
+#install-dialog img { display: block; border-radius: 16px; }
+#install-dialog h2 { line-height: 1.15; margin-bottom: .7rem; }
+#install-dialog ol { padding-left: 1.25rem; }
+#install-dialog li { margin-bottom: .45rem; }
+html:fullscreen { background: #f5f2df; overflow: auto; }
+html:-webkit-full-screen { background: #f5f2df; overflow: auto; }
+html.app-fullscreen main:has(#stage:not([hidden])) {
+  width: min(100% - 16px, calc((100svh - 114px) * 2));
+}
+@media (display-mode: standalone) {
+  main:has(#stage:not([hidden])) { width: min(100% - 16px, calc((100svh - 114px) * 2)); }
+}
