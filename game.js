@@ -10,7 +10,7 @@ const gravity = 1850;
 const jumpSpeed = 495;
 const step = 1 / 120;
 const ui = Object.fromEntries(
-  ['jump', 'hud', 'menu', 'progress', 'percent', 'panel', 'message', 'again', 'return-map', 'notice']
+  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'panel', 'message', 'again', 'return-map', 'notice']
     .map(id => [id, document.getElementById(id)])
 );
 
@@ -61,7 +61,7 @@ function start(selectedMode, selectedId = activeWorldId) {
   activeWorldId = selectedId;
   world = worlds[selectedId];
   openGame();
-  ui.notice.closest('.stage').setAttribute('aria-label', world.name);
+  ui.stage.setAttribute('aria-label', world.name);
   enableAudio();
   mode = selectedMode;
   state = 'running';
@@ -386,6 +386,10 @@ function frame(timestamp) {
 ui.again.addEventListener('click', () => start(mode));
 ui['return-map'].addEventListener('click', () => showMenu());
 ui.menu.addEventListener('click', () => showMenu());
+// A held touch is a game control on the stage.
+for (const name of ['contextmenu', 'selectstart']) {
+  ui.stage.addEventListener(name, event => event.preventDefault());
+}
 ui.jump.addEventListener('pointerdown', event => {
   if (event.button !== 0 || heldPointer !== null || state !== 'running') return;
   event.preventDefault();

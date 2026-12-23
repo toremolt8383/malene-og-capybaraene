@@ -19,6 +19,10 @@ header { margin: 0 3px 8px; }
   border-radius: 20px;
   background: #a5e4da;
   box-shadow: 0 6px 0 #184f46;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 canvas { width: 100%; height: auto; display: block; }
 .panel { position: absolute; inset: 0; display: grid; align-items: center; justify-items: start; padding: 3% 5%; }
