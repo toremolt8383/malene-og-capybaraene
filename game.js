@@ -383,7 +383,11 @@ function frame(timestamp) {
     simulate(step);
     accumulator -= step;
   }
-  if (state !== 'menu') draw();
+  if (state !== 'menu') {
+    // WebKit can retain a range without firing selectionchange during a hold.
+    clearGameSelection();
+    draw();
+  }
   updateMusic();
   requestAnimationFrame(frame);
 }
@@ -394,10 +398,9 @@ ui.menu.addEventListener('click', () => showMenu());
 // Safari can extend a selection from the sound button across the canvas.
 function clearGameSelection() {
   const selection = window.getSelection();
-  if (state !== 'menu' && selection && !selection.isCollapsed) selection.removeAllRanges();
+  if (selection && !selection.isCollapsed) selection.removeAllRanges();
 }
 
-document.addEventListener('selectionchange', clearGameSelection);
 for (const name of ['contextmenu', 'selectstart']) {
   document.addEventListener(name, event => {
     if (state !== 'menu') event.preventDefault();
