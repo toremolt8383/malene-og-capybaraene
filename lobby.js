@@ -135,10 +135,6 @@ function renderMap(region) {
   const nodes = mapNodes.filter(node => (node.region || 'original') === region);
   const map = $('map');
   for (const oldNode of map.querySelectorAll('button')) oldNode.remove();
-  $('region-original').setAttribute('aria-pressed', String(region === 'original'));
-  $('region-islands').setAttribute('aria-pressed', String(region === 'islands'));
-  $('region-description').textContent = region === 'islands' && !canPlayWorld(nodes[0])
-    ? 'Fullfør Vulkanøya for å åpne Glimmerøyene.' : '';
   const art = $('map-art').getContext('2d');
   const water = art.createLinearGradient(0, 0, 0, 290);
   water.addColorStop(0, '#a0d7d0');
@@ -185,8 +181,23 @@ function renderMap(region) {
   }
 }
 
+function volcanoCompleted() {
+  const record = progressRecords.get('volcano');
+  return record?.best === 100 || record?.normal === true;
+}
+
+function updateRegionControls(region) {
+  const unlocked = volcanoCompleted();
+  const islandsButton = $('region-islands');
+  islandsButton.disabled = !unlocked;
+  islandsButton.textContent = unlocked ? 'Glimmerøyene' : '🔒 Glimmerøyene';
+  islandsButton.setAttribute('aria-pressed', String(region === 'islands'));
+  $('region-original').setAttribute('aria-pressed', String(region === 'original'));
+  $('region-description').textContent = unlocked ? '' : 'Fullfør Vulkanøya for å åpne Glimmerøyene.';
+}
+
 function canPlayWorld(node) {
-  if (!worlds[node.id]) return false;
+  if (!worlds[node.id] || (node.region === 'islands' && !volcanoCompleted())) return false;
   if (!node.from) return true;
   const parent = mapNodes.find(entry => entry.id === node.from);
   const record = progressRecords.get(node.from);
@@ -195,9 +206,13 @@ function canPlayWorld(node) {
 }
 
 function selectWorld(id) {
-  mapSelection = id;
-  const node = mapNodes.find(entry => entry.id === id);
+  let node = mapNodes.find(entry => entry.id === id);
+  if (!node || (node.region === 'islands' && !volcanoCompleted())) {
+    node = mapNodes.find(entry => entry.id === 'valley');
+  }
+  id = mapSelection = node.id;
   const region = node.region || 'original';
+  updateRegionControls(region);
   if (shownRegion !== region) renderMap(region);
   const playable = canPlayWorld(node);
   const record = progressRecords.get(id) || emptyRecord;

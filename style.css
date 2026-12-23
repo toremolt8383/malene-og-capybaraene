@@ -176,6 +176,7 @@ html.app-fullscreen main:has(#stage:not([hidden])) {
 button.danger { background: #a43741; color: #fff6e7; border-color: #742b3e; }
 .map-regions { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
 .map-regions button { padding: .3rem .55rem; font-size: .84rem; }
+.map-regions button:disabled { color: #465b54; border-color: #8a9b89; background: #edead9; cursor: default; }
 .map-regions button[aria-pressed="true"] { background: #ffce68; }
 #region-description { font-size: .87rem; margin-bottom: 7px; }
 #region-description:empty { display: none; }
