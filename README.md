@@ -23,3 +23,9 @@ Hver bane har fart, målavstand, kontrollpunkter, pigger og blokker. Piggene bru
 ## Planlagte utvidelser
 
 En senere fase kan legge til spillerprofiler med kallenavn og kode, synkronisert fremgang og en privat oversikt over spilløkter, sist spilt og fullførte baner.
+
+## Velkomst og bruksstatistikk
+
+Spillet husker fornavn eller kallenavn i nettleseren. Det brukes bare til velkomsthilsenen, og spilleren kan endre eller fjerne det.
+
+Når deling er på, sender spillet bare en tilfeldig nettleserkode, en øktkode og fremgang per bane til mottaket. Spilleren kan slå av deling under **Bruksstatistikk** på startsiden. Den separate, private spilleroversikten på ChatGPT Sites krever innlogging som eier.

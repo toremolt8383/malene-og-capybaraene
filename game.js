@@ -51,7 +51,10 @@ function notice(message, seconds) {
 
 function updateProgress() {
   const percent = state === 'won' ? 100 : Math.floor(100 * runner.x / world.length);
-  if (state === 'running' || state === 'won') recordProgress(percent);
+  if (state === 'running' || state === 'won') {
+    recordProgress(percent);
+    recordUsageProgress(activeWorldId, percent);
+  }
   if (percent === lastPercent) return;
   lastPercent = percent;
   ui.percent.textContent = percent + ' %';
@@ -67,6 +70,7 @@ function start(selectedMode, selectedId = activeWorldId) {
   openGame();
   ui.stage.setAttribute('aria-label', world.name);
   enableAudio();
+  startUsageSession();
   mode = selectedMode;
   state = 'running';
   clearGameSelection();
@@ -90,6 +94,7 @@ function showMenu(won = false) {
   ui.hud.hidden = !won;
   ui.notice.textContent = '';
   updateProgress();
+  flushUsage(true);
   if (won) {
     ui.message.textContent = attempts === 1 ? 'I mål på første forsøk!' : 'I mål etter ' + attempts + ' forsøk!';
     if (newUnlocks.length) ui.message.textContent += ' Ny figur: ' + newUnlocks.join(', ') + '!';
