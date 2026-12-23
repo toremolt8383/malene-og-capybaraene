@@ -10,7 +10,7 @@ const gravity = 1850;
 const jumpSpeed = 495;
 const step = 1 / 120;
 const ui = Object.fromEntries(
-  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'panel', 'message', 'next-prompt', 'next-world', 'again', 'return-map', 'notice']
+  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'ring-stars', 'panel', 'message', 'next-prompt', 'next-world', 'again', 'return-map', 'notice']
     .map(id => [id, document.getElementById(id)])
 );
 
@@ -88,9 +88,10 @@ function start(selectedMode, selectedId = activeWorldId) {
   ui.panel.hidden = true;
   ui.jump.hidden = false;
   ui.hud.hidden = false;
+  updateRingStars();
   ui.jump.focus({ preventScroll: true });
   if (practice) notice(world.cues[0][1], 3);
-  else notice('Klar, ferdig, hopp!', 1.35);
+  else notice('Hopp gjennom en gullring for å aktivere et kontrollpunkt.', 2.7);
   updateProgress();
 }
 
@@ -216,13 +217,30 @@ function simulate(dt) {
   updateProgress();
 }
 
+function updateRingStars() {
+  const rings = world.rings || [];
+  ui['ring-stars'].hidden = !rings.length || mode !== 'normal';
+  const count = ringStarsFor(activeWorldId).length;
+  ui['ring-stars'].textContent = '⭐ ' + count + '/' + rings.length;
+  ui['ring-stars'].setAttribute('aria-label', count + ' av ' + rings.length + ' gullstjerner');
+}
+
 function checkRings(previousX) {
-  for (const [x, rise] of world.rings || []) {
+  if (runner.grounded || runner.y > ground - 28) return;
+  for (const [index, [x, rise]] of (world.rings || []).entries()) {
     if (x <= previousX || x > runner.x || reachedRings.has(x)) continue;
     if (Math.abs(runner.y - 22 - (ground - rise)) > 31) continue;
     reachedRings.add(x);
     ringFlash = {x, y: ground - rise, time: elapsed};
     soundEffect('ring');
+    if (mode === 'practice') {
+      notice('Flott! Du traff øvingsringen.', 1.3);
+    } else {
+      checkpoint = Math.max(checkpoint, x);
+      const firstStar = earnRingStar(activeWorldId, index);
+      updateRingStars();
+      notice(firstStar ? '⭐ Gullstjerne og kontrollpunkt!' : 'Kontrollpunkt aktivert!', 1.4);
+    }
   }
 }
 
@@ -255,17 +273,25 @@ function drawConfetti() {
 }
 
 function drawRings(camera) {
-  for (const [x, rise] of world.rings || []) {
+  for (const [x, rise, percent] of world.rings || []) {
     const center = x - camera;
-    if (center < -35 || center > width + 35 || reachedRings.has(x)) continue;
+    if (center < -35 || center > width + 35) continue;
+    const reached = reachedRings.has(x);
     ctx.beginPath();
     ctx.ellipse(center, ground - rise, 22, 35, 0, 0, Math.PI * 2);
     ctx.lineWidth = 8;
     ctx.strokeStyle = '#884c60';
     ctx.stroke();
     ctx.lineWidth = 4;
-    ctx.strokeStyle = '#ffe480';
+    ctx.strokeStyle = reached ? '#a8f5b0' : '#ffe480';
     ctx.stroke();
+    if (percent && percent < 100) {
+      rounded('#274b43', center - 23, ground - rise - 57, 46, 18, 5);
+      ctx.fillStyle = '#fff4d8';
+      ctx.font = '800 12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(percent + ' %', center, ground - rise - 44);
+    }
   }
   if (!ringFlash) return;
   const age = elapsed - ringFlash.time;

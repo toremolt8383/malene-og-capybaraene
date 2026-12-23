@@ -12,7 +12,12 @@ const progressRecords = new Map();
 function restoreLocalProgress(records) {
   progressRecords.clear();
   for (const [id, record] of Object.entries(records || {})) {
-    progressRecords.set(id, {best: Math.max(0, Math.min(100, Number(record?.best) || 0)), normal: record?.normal === true});
+    const normalized = {best: Math.max(0, Math.min(100, Number(record?.best) || 0)), normal: record?.normal === true};
+    if (Array.isArray(record?.stars)) {
+      normalized.stars = [...new Set(record.stars.filter(index => Number.isInteger(index) && index >= 0 &&
+        index < (worlds[id]?.rings?.length || 0)))];
+    }
+    progressRecords.set(id, normalized);
   }
 }
 const initialPlayer = getLocalPlayer(saved);
@@ -67,7 +72,7 @@ function recordProgress(percent) {
   if (best === current.best && normal === current.normal) return;
 
   const previouslyLocked = characters.filter(character => !available(character));
-  progressRecords.set(activeWorldId, { best, normal });
+  progressRecords.set(activeWorldId, {...current, best, normal});
   const unlocked = previouslyLocked.filter(available).map(character => character.name);
   if (unlocked.length) {
     newUnlocks.push(...unlocked);
@@ -75,6 +80,19 @@ function recordProgress(percent) {
     if (percent < 100) notice('Ny figur: ' + unlocked.join(', '), 1.35);
   }
   if (unlocked.length || best % 5 === 0 || normal !== current.normal) saveGame();
+}
+
+function ringStarsFor(id) {
+  return progressRecords.get(id)?.stars || [];
+}
+
+function earnRingStar(id, index) {
+  const record = progressRecords.get(id) || emptyRecord;
+  const stars = ringStarsFor(id);
+  if (stars.includes(index)) return false;
+  progressRecords.set(id, {...record, stars: [...stars, index]});
+  saveGame();
+  return true;
 }
 
 function renderCharacters() {
@@ -225,6 +243,8 @@ function selectWorld(id) {
   let detail = 'Kommer senere';
   if (playable) {
     detail = record.normal ? 'Normalmodus fullført' : 'Best ' + record.best + ' %';
+    const rings = worlds[id].rings;
+    if (rings?.length) detail += ' · ⭐ ' + ringStarsFor(id).length + '/' + rings.length;
   } else if (worlds[id]) {
     const prerequisite = mapNodes.find(entry => entry.id === node.from);
     detail = 'Fullfør ' + prerequisite.name + ' for å åpne banen';

@@ -120,7 +120,7 @@ const worlds = {
     checkpoints: [1040, 1980],
     spikes: [[650, 30], [1630, 32], [2440, 31]],
     blocks: [[1270, 110, 30], [2160, 108, 35]],
-    rings: [[2460, 66]],
+    rings: [[2666, 68]],
     cues: [[0, 'Trykk på banen eller bruk mellomrom for å hoppe.'], [1040, 'Kontrollpunkt! Hopp opp på den grønne blokken.'],
       [1980, 'Hold inne for flere hopp. Prøv å hoppe gjennom gullringen!']],
   },
@@ -133,7 +133,6 @@ const worlds = {
       [6320, 32], [6362, 32], [6710, 35]],
     blocks: [[1460, 112, 35], [1600, 117, 54], [3240, 121, 40], [4380, 115, 42], [4520, 121, 63],
       [5490, 112, 48], [6040, 108, 32]],
-    rings: [[721, 67], [1110, 76], [1660, 105], [4040, 76], [5900, 72], [6370, 76]],
   },
   cloud: {
     name: 'Skytrappa',
@@ -144,7 +143,6 @@ const worlds = {
       [6200, 34], [6480, 33], [6522, 33], [6940, 33], [7210, 34], [7252, 34]],
     blocks: [[1430, 105, 35], [1569, 105, 57], [1710, 125, 79], [2790, 120, 45],
       [4160, 110, 37], [4300, 109, 59], [4440, 121, 83], [5760, 108, 43], [5902, 125, 68]],
-    rings: [[1042, 76], [1770, 124], [3180, 72], [4463, 116], [5410, 77], [6543, 75]],
   },
   crystal: {
     name: 'Krystallgrotta',
@@ -156,7 +154,6 @@ const worlds = {
     blocks: [[1580, 108, 42], [1720, 116, 69], [2760, 104, 40], [2900, 113, 64],
       [4380, 107, 41], [4516, 107, 67], [4655, 123, 94],
       [5910, 105, 43], [6044, 103, 66], [6180, 107, 92], [7260, 108, 44]],
-    rings: [[690, 74], [1750, 105], [3540, 77], [4700, 131], [5320, 76], [6230, 135], [7590, 78]],
   },
   sunset: {
     name: 'Solnedgangsbroa',
@@ -170,7 +167,6 @@ const worlds = {
       [3450, 104, 45], [3590, 104, 70], [3730, 110, 96],
       [5320, 110, 46], [5464, 109, 70], [5608, 114, 96],
       [6720, 100, 40], [6855, 99, 63], [6992, 99, 88], [7130, 125, 113]],
-    rings: [[688, 75], [1850, 128], [4100, 79], [4700, 76], [5650, 128], [7150, 150], [7590, 79]],
   },
   rainbow: {
     name: 'Regnbuepalasset',
@@ -185,10 +181,31 @@ const worlds = {
       [3705, 105, 44], [3846, 106, 72], [3989, 116, 102],
       [5470, 100, 42], [5606, 100, 67], [5744, 101, 92], [5880, 115, 116],
       [7405, 100, 40], [7540, 103, 66], [7678, 103, 91], [7817, 115, 117]],
-    rings: [[684, 78], [2280, 156], [2650, 78], [4050, 142], [4880, 77], [5940, 154],
-      [6840, 80], [7870, 152], [8840, 80]],
   },
 };
+
+// Reserve space for the jump and a safe ground landing. Keep stairs and grouped
+// spikes together so removing one obstacle cannot leave an unreachable step.
+function obstaclesOutsideCheckpoints(obstacles, rings, groupGap) {
+  const groups = [];
+  for (const obstacle of obstacles) {
+    const last = groups.at(-1)?.at(-1);
+    if (last && obstacle[0] - (last[0] + last[1]) <= groupGap) groups.at(-1).push(obstacle);
+    else groups.push([obstacle]);
+  }
+  return groups.filter(group => {
+    const first = group[0][0];
+    const [last, width] = group.at(-1);
+    return rings.every(([x]) => last + width <= x - 115 || first >= x + 110);
+  }).flat();
+}
+
+for (const [id, level] of Object.entries(worlds)) {
+  if (id === 'training') continue;
+  level.rings = [25, 50, 75, 100].map(percent => [level.length * percent / 100, 70, percent]);
+  level.spikes = obstaclesOutsideCheckpoints(level.spikes, level.rings, 18);
+  level.blocks = obstaclesOutsideCheckpoints(level.blocks, level.rings, 66);
+}
 
 // A node with level data opens when its prerequisite world has been completed.
 const mapNodes = [
