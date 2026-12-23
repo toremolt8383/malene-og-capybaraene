@@ -62,11 +62,13 @@ function start(selectedMode, selectedId = activeWorldId) {
   if (!node || !canPlayWorld(node)) return;
   activeWorldId = selectedId;
   world = worlds[selectedId];
+  document.documentElement.classList.add('playing');
   openGame();
   ui.stage.setAttribute('aria-label', world.name);
   enableAudio();
   mode = selectedMode;
   state = 'running';
+  clearGameSelection();
   checkpoint = 0;
   attempts = 1;
   clearInput();
@@ -98,6 +100,7 @@ function showMenu(won = false) {
   } else {
     saveGame();
     resetRunner();
+    document.documentElement.classList.remove('playing');
     openLobby();
   }
 }
@@ -388,10 +391,19 @@ function frame(timestamp) {
 ui.again.addEventListener('click', () => start(mode));
 ui['return-map'].addEventListener('click', () => showMenu());
 ui.menu.addEventListener('click', () => showMenu());
-// A held touch is a game control on the stage.
-for (const name of ['contextmenu', 'selectstart']) {
-  ui.stage.addEventListener(name, event => event.preventDefault());
+// Safari can extend a selection from the sound button across the canvas.
+function clearGameSelection() {
+  const selection = window.getSelection();
+  if (state !== 'menu' && selection && !selection.isCollapsed) selection.removeAllRanges();
 }
+
+document.addEventListener('selectionchange', clearGameSelection);
+for (const name of ['contextmenu', 'selectstart']) {
+  document.addEventListener(name, event => {
+    if (state !== 'menu') event.preventDefault();
+  }, true);
+}
+
 // Cancel native touch gestures at their source. Canceling pointerdown alone
 // does not suppress all long-press gestures in Safari.
 ui.jump.addEventListener('touchstart', event => {
