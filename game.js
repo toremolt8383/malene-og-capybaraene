@@ -222,78 +222,6 @@ function rounded(color, x, y, w, h, radius, target = ctx) {
   target.fill();
 }
 
-function palm(x, y, scale) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  shape('#866544', [[-8, 0], [5, 0], [12, -104], [3, -111]]);
-  for (const angle of [-1.2, -.68, -.15, .4, .95]) {
-    ctx.save();
-    ctx.translate(9, -103);
-    ctx.rotate(angle);
-    ellipse('#287e63', 0, -27, 10, 34);
-    ctx.restore();
-  }
-  ellipse('#ffbd50', 2, -96, 7, 7);
-  ellipse('#f39a42', 13, -92, 6, 6);
-  ctx.restore();
-}
-
-function beachScenery(camera) {
-  ctx.fillStyle = '#55b8ca';
-  ctx.fillRect(0, 225, width, ground - 225);
-  ctx.fillStyle = '#76cbd0';
-  ctx.fillRect(0, 292, width, ground - 292);
-
-  for (let i = -1; i < 9; i++) {
-    const x = i * 143 - (camera * .21 % 143);
-    rounded('#c8f1e6', x, 271 + (i % 3) * 24, 40, 3, 1);
-    rounded('#9fe3dc', x + 79, 321, 22, 3, 1);
-  }
-  ellipse('#f7d493', 548, ground + 29, 675, 70);
-  ellipse('#fff0cc', 570, ground + 33, 685, 53);
-}
-
-function backdrop(camera) {
-  const onBeach = world.theme === 'beach';
-  const sky = ctx.createLinearGradient(0, 0, 0, ground);
-  sky.addColorStop(0, onBeach ? '#86d8ef' : '#8ddbd9');
-  sky.addColorStop(1, onBeach ? '#edfcf4' : '#e5f4c3');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, height);
-  ellipse('#fff0a6', 775, 90, 53, 53);
-  for (let i = -1; i < 5; i++) {
-    const x = i * 280 + 50 - (camera * .12 % 280);
-    const y = 90 + (i % 3) * 32;
-    ellipse('#fffaf0', x, y, 48, 12);
-    ellipse('#fffaf0', x - 7, y - 9, 25, 15);
-  }
-  if (onBeach) {
-    beachScenery(camera);
-  } else {
-    for (let i = -1; i < 5; i++) {
-      const x = i * 290 - (camera * .23 % 290);
-      ellipse('#85c79e', x + 140, 365, 190, 116);
-      ellipse('#65ae83', x + 35, 387, 140, 81);
-    }
-    ellipse('#79cfc8', 600 - (camera * .17 % 160), 368, 260, 31);
-  }
-  for (let i = -1; i < 5; i++) {
-    const x = i * 270 + 90 - (camera * .47 % 270);
-    palm(x, ground, .76 + (i % 2) * .23);
-  }
-  ctx.fillStyle = onBeach ? '#ca9866' : '#285f4d';
-  ctx.fillRect(0, ground, width, height - ground);
-  ctx.fillStyle = onBeach ? '#ffe7ad' : '#9ac65f';
-  ctx.fillRect(0, ground, width, 9);
-  ctx.fillStyle = onBeach ? '#e8bc86' : '#397e5d';
-  ctx.fillRect(0, ground + 9, width, 18);
-  for (let i = 0; i < 26; i++) {
-    const x = i * 41 - (camera % 41);
-    rounded(onBeach ? '#f3cc96' : '#5d9471', x, 428 + i % 3 * 9, 15, 4, 2);
-  }
-}
-
 function capybara(x, foot, angle, stride, scale = 1, figure = selectedCharacter(), target = ctx) {
   const oval = (...args) => ellipse(...args, target);
   const rect = (...args) => rounded(...args, target);
@@ -340,7 +268,10 @@ function drawLevel(camera) {
     if (left + size < 0 || left > width) continue;
     rounded('#214f48', left, ground - rise, size, rise, 3);
     rounded('#3c8d76', left + 3, ground - rise + 3, size - 6, rise - 6, 3);
-    rounded('#d8ec9d', left + 3, ground - rise + 3, size - 6, 7, 2);
+    rounded('#edf5ba', left + 3, ground - rise + 3, size - 6, 6, 2);
+    for (let seam = 23; seam < size - 8; seam += 25) {
+      rounded('#307662', left + seam, ground - rise + 17, 3, rise - 21, 1);
+    }
   }
   for (const [x, size] of world.spikes) {
     const left = x - camera;
@@ -363,7 +294,7 @@ function drawLevel(camera) {
 
 function draw() {
   const camera = runner.x - viewPlayerX;
-  backdrop(camera);
+  drawScenery(activeWorldId, camera);
   drawLevel(camera);
   if (state !== 'retry') {
     capybara(viewPlayerX, runner.y, runner.angle, runner.grounded ? runner.x / 12 : 0);
@@ -448,7 +379,7 @@ ui.jump.addEventListener('click', event => {
 window.addEventListener('keydown', event => {
   if (event.code === 'Escape' && state !== 'menu') showMenu();
   if (!['Space', 'ArrowUp'].includes(event.code) || (state !== 'running' && state !== 'retry')) return;
-  if (event.code === 'Space' && event.target === ui.menu) return;
+  if (event.code === 'Space' && event.target instanceof HTMLButtonElement && event.target !== ui.jump) return;
   event.preventDefault();
   if (state === 'running' && !event.repeat) {
     heldKey = true;

@@ -1,0 +1,170 @@
+'use strict';
+
+const landscapes = {
+  valley: {
+    sky: ['#78bddb', '#fff2cc'], light: '#fff3bb', haze: '#b5dbc4',
+    hills: ['#71af9b', '#3c8971'], soil: '#6b5443', turf: '#87bd59', stripe: '#a1cf6a', fleck: '#927762',
+    landmark: valleyLandmark,
+  },
+  beach: {
+    sky: ['#69c9ee', '#e5fcff'], light: '#fff0bd', haze: '#79ced9',
+    hills: ['#4cbdca', '#70d1d2'], soil: '#d3a46d', turf: '#f4d287', stripe: '#fff1bd', fleck: '#ecc68f',
+    landmark: beachLandmark,
+  },
+  jungle: {
+    sky: ['#4f9991', '#e9e4a2'], light: '#f4e5a1', haze: '#8cbd83',
+    hills: ['#529c74', '#25765e'], soil: '#524238', turf: '#539b55', stripe: '#a1c66c', fleck: '#77664d',
+    landmark: jungleLandmark,
+  },
+  snow: {
+    sky: ['#829cce', '#e1ecff'], light: '#fff4dc', haze: '#c4d8ef',
+    hills: ['#a1b8df', '#829fc9'], soil: '#5d7b94', turf: '#c8e3f3', stripe: '#f0fbff', fleck: '#8aabc4',
+    landmark: snowLandmark,
+  },
+  volcano: {
+    sky: ['#423651', '#ed9279'], light: '#ffd0a5', haze: '#c28181',
+    hills: ['#a36574', '#734d65'], soil: '#433743', turf: '#927168', stripe: '#dcab8c', fleck: '#765763',
+    landmark: volcanoLandmark,
+  },
+};
+
+function fillPath(target, color, points) {
+  target.fillStyle = color;
+  target.beginPath();
+  for (const [index, point] of points.entries()) {
+    if (index === 0) target.moveTo(...point);
+    else target.lineTo(...point);
+  }
+  target.closePath();
+  target.fill();
+}
+
+function tree(target, x, y, scale, leaf, tip) {
+  rounded('#6a5443', x - 5 * scale, y - 98 * scale, 10 * scale, 98 * scale, 4 * scale, target);
+  ellipse(leaf, x - 14 * scale, y - 81 * scale, 26 * scale, 27 * scale, target);
+  ellipse(leaf, x + 13 * scale, y - 95 * scale, 25 * scale, 32 * scale, target);
+  ellipse(tip, x + 8 * scale, y - 114 * scale, 22 * scale, 17 * scale, target);
+}
+
+function valleyLandmark(target, x, y) {
+  tree(target, x - 67, y + 14, .73, '#579863', '#86b968');
+  tree(target, x + 74, y + 19, .88, '#40855d', '#73a95f');
+  ellipse('#7dc7c5', x + 4, y + 29, 107, 18, target);
+  ellipse('#bae8d5', x - 20, y + 26, 35, 3, target);
+  ellipse('#528660', x - 62, y + 31, 28, 9, target);
+  for (let petal = 0; petal < 5; petal++) {
+    const angle = petal * Math.PI * .4;
+    ellipse('#fff4ca', x - 60 + Math.cos(angle) * 5, y + 23 + Math.sin(angle) * 5, 4, 4, target);
+  }
+  ellipse('#e8aa48', x - 60, y + 23, 3, 3, target);
+}
+
+function beachLandmark(target, x, y) {
+  ellipse('#ffe1a3', x, y + 24, 121, 25, target);
+  fillPath(target, '#9b704a', [[x - 46, y + 20], [x - 34, y + 20], [x - 15, y - 82], [x - 26, y - 87]]);
+  for (let i = 0; i < 5; i++) {
+    target.save();
+    target.translate(x - 22, y - 83);
+    target.rotate((i - 2) * .67);
+    ellipse(i % 2 ? '#429574' : '#286e61', 0, -23, 8, 30, target);
+    target.restore();
+  }
+  rounded('#9b704a', x + 46, y - 29, 3, 48, 1, target);
+  fillPath(target, '#ed826c', [[x + 23, y - 20], [x + 47, y - 42], [x + 73, y - 20]]);
+  fillPath(target, '#ffebc6', [[x + 39, y - 20], [x + 47, y - 42], [x + 58, y - 20]]);
+}
+
+function jungleLandmark(target, x, y) {
+  tree(target, x - 65, y + 20, 1.42, '#286f55', '#3f9066');
+  tree(target, x + 61, y + 17, 1.22, '#286a52', '#46936b');
+  rounded('#74c9b5', x - 19, y - 68, 38, 113, 12, target);
+  rounded('#b8e4cc', x - 10, y - 64, 7, 95, 3, target);
+  rounded('#98d8c5', x + 8, y - 55, 4, 83, 2, target);
+  ellipse('#a5dfc7', x, y + 40, 52, 10, target);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      target.save();
+      target.translate(x + side * 86, y + 31);
+      target.rotate(side * (.32 + .46 * i));
+      ellipse('#429869', 0, -18, 7, 23, target);
+      target.restore();
+    }
+  }
+}
+
+function snowLandmark(target, x, y) {
+  fillPath(target, '#728db9', [[x - 132, y + 41], [x - 35, y - 117], [x + 69, y + 41]]);
+  fillPath(target, '#f1f7fd', [[x - 78, y - 47], [x - 35, y - 117], [x + 12, y - 43], [x - 19, y - 58], [x - 39, y - 49], [x - 53, y - 66]]);
+  for (let i = 0; i < 3; i++) {
+    const tx = x + 35 + i * 29;
+    const ty = y + 31 + (i % 2) * 9;
+    fillPath(target, '#477d91', [[tx - 19, ty], [tx, ty - 62], [tx + 19, ty]]);
+    fillPath(target, '#d6ecf4', [[tx - 11, ty - 26], [tx, ty - 62], [tx + 12, ty - 23], [tx, ty - 30]]);
+  }
+}
+
+function volcanoLandmark(target, x, y) {
+  ellipse('#827283', x - 19, y - 136, 38, 13, target);
+  ellipse('#9b8790', x + 10, y - 151, 33, 11, target);
+  fillPath(target, '#5d475d', [[x - 131, y + 43], [x - 29, y - 117], [x + 28, y - 117], [x + 129, y + 43]]);
+  fillPath(target, '#b97779', [[x + 26, y - 114], [x + 67, y + 43], [x + 129, y + 43]]);
+  fillPath(target, '#ee8f5f', [[x - 29, y - 117], [x + 26, y - 117], [x + 7, y - 104], [x + 19, y - 68], [x - 2, y - 40], [x + 10, y + 43], [x - 17, y + 43], [x - 16, y - 46], [x + 1, y - 78], [x - 12, y - 104]]);
+  ellipse('#ffc484', x - 2, y - 116, 24, 5, target);
+}
+
+const sceneryTiles = new Map();
+const tileWidth = 768;
+function sceneryTile(id, foreground) {
+  const key = id + (foreground ? '-near' : '-far');
+  if (sceneryTiles.has(key)) return sceneryTiles.get(key);
+  const tile = document.createElement('canvas');
+  tile.width = tileWidth;
+  tile.height = ground;
+  const target = tile.getContext('2d');
+  const landscape = landscapes[id];
+
+  if (foreground) {
+    for (const [x, y] of [[131, 324], [391, 333], [644, 323]]) landscape.landmark(target, x, y);
+  } else {
+    for (let x = -192; x <= tileWidth + 192; x += 192) {
+      ellipse(landscape.hills[0], x, 349, 132, 100, target);
+      ellipse(landscape.hills[1], x + 84, 376, 105, 79, target);
+    }
+  }
+  sceneryTiles.set(key, tile);
+  return tile;
+}
+
+function drawScenery(id, camera) {
+  const landscape = landscapes[id];
+  const sky = ctx.createLinearGradient(0, 0, 0, ground);
+  sky.addColorStop(0, landscape.sky[0]);
+  sky.addColorStop(1, landscape.sky[1]);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, ground);
+  ellipse(landscape.light, 758, 123, 69, 69);
+  for (let i = -1; i < 5; i++) {
+    const x = 34 + i * 267 - (camera * .07 % 267);
+    const y = 137 + i % 3 * 29;
+    ellipse('#fff7e4', x, y, 51, 9);
+    ellipse('#fff7e4', x - 13, y - 8, 23, 13);
+  }
+  ctx.fillStyle = landscape.haze;
+  ctx.fillRect(0, 278, width, ground - 278);
+  for (const [near, speed] of [[false, .22], [true, .46]]) {
+    const tile = sceneryTile(id, near);
+    const offset = ((camera * speed % tileWidth) + tileWidth) % tileWidth;
+    for (let x = -offset; x < width; x += tileWidth) ctx.drawImage(tile, x, 0);
+  }
+  ctx.fillStyle = landscape.soil;
+  ctx.fillRect(0, ground, width, height - ground);
+  ctx.fillStyle = landscape.turf;
+  ctx.fillRect(0, ground, width, 19);
+  ctx.fillStyle = landscape.stripe;
+  ctx.fillRect(0, ground, width, 4);
+  for (let i = -1; i < 24; i++) {
+    const x = i * 49 - (camera % 49);
+    ellipse(landscape.fleck, x + 12, ground + 32 + (i % 3) * 18, 8, 3);
+    ellipse(landscape.fleck, x + 29, ground + 51 + (i % 2) * 19, 3, 2);
+  }
+}

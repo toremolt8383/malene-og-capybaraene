@@ -13,18 +13,23 @@ const progressRecords = new Map(Object.entries(saved.records || {}).map(([id, re
 ]));
 const emptyRecord = { best: 0, normal: false };
 let characterId = saved.characterId;
-let soundOn = saved.soundOn !== false;
+const soundPreferences = {
+  music: saved.musicOn ?? (saved.soundOn !== false),
+  effects: saved.effectsOn ?? (saved.soundOn !== false),
+};
 let activeWorldId = 'valley';
 let mapSelection = activeWorldId;
 let newUnlocks = [];
 let audio;
+const audioChannels = {};
 let melodyTime = 0;
 let noteIndex = 0;
 
 function saveGame() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({
-      characterId, soundOn, records: Object.fromEntries(progressRecords),
+      characterId, records: Object.fromEntries(progressRecords),
+      musicOn: soundPreferences.music, effectsOn: soundPreferences.effects,
     }));
   } catch {
     // Keep the current session playable without persistent storage.
@@ -111,23 +116,39 @@ function drawPortrait() {
 
 function renderMap() {
   const art = $('map-art').getContext('2d');
-  art.fillStyle = '#b7e1bf';
+  const water = art.createLinearGradient(0, 0, 0, 290);
+  water.addColorStop(0, '#a0d7d0');
+  water.addColorStop(1, '#6bb5b8');
+  art.fillStyle = water;
   art.fillRect(0, 0, 560, 290);
-  ellipse('#9bcb91', 276, 214, 257, 75, art);
-  ellipse('#80c6c4', 281, 116, 90, 53, art);
-  ellipse('#d4e4a5', 55, 220, 61, 33, art);
-  ellipse('#a2cc91', 521, 213, 61, 40, art);
-  art.strokeStyle = '#fff0c5';
-  art.lineWidth = 15;
-  art.lineCap = 'round';
+  for (let i = 0; i < 24; i++) {
+    ellipse('#b8e3d5', (i * 71) % 560, 16 + (i * 41) % 264, 9, 1.3, art);
+  }
 
+  art.strokeStyle = '#ffedd1';
+  art.lineWidth = 8;
+  art.lineCap = 'round';
+  art.setLineDash([6, 9]);
   for (const node of mapNodes) {
     const parent = mapNodes.find(entry => entry.id === node.from);
-    if (parent) {
-      art.beginPath();
-      art.moveTo(parent.x, parent.y);
-      art.bezierCurveTo(parent.x, node.y, node.x, parent.y, node.x, node.y);
-      art.stroke();
+    if (!parent) continue;
+    art.beginPath();
+    art.moveTo(parent.x, parent.y);
+    art.bezierCurveTo(parent.x, node.y, node.x, parent.y, node.x, node.y);
+    art.stroke();
+  }
+  art.setLineDash([]);
+
+  for (const node of mapNodes) {
+    const landscape = landscapes[node.id];
+    if (landscape) {
+      ellipse('#f7e4bc', node.x, node.y + 4, 52, 22, art);
+      ellipse(landscape.turf, node.x, node.y + 1, 47, 16, art);
+      art.save();
+      art.translate(node.x, node.y - 2);
+      art.scale(.31, .31);
+      landscape.landmark(art, 0, -16);
+      art.restore();
     }
     const button = document.createElement('button');
     button.type = 'button';
@@ -183,21 +204,30 @@ function openLobby() {
   $('map').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
 }
 
-function updateSoundButton() {
-  $('sound').textContent = soundOn ? 'Lyd på' : 'Lyd av';
-  $('sound').setAttribute('aria-pressed', String(soundOn));
-}
-
 function enableAudio() {
-  if (!soundOn) return;
+  if (!soundPreferences.music && !soundPreferences.effects) return;
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
   if (!AudioEngine) return;
-  audio ||= new AudioEngine();
-  if (audio.state === 'suspended') audio.resume().catch(() => {});
-  melodyTime = audio.currentTime;
+  if (!audio) {
+    audio = new AudioEngine();
+    for (const channel of Object.keys(soundPreferences)) {
+      audioChannels[channel] = audio.createGain();
+      audioChannels[channel].gain.value = Number(soundPreferences[channel]);
+      audioChannels[channel].connect(audio.destination);
+    }
+    melodyTime = audio.currentTime;
+  }
+  if (audio.state !== 'running') audio.resume().catch(() => {});
 }
 
-function tone(pitch, time, duration, volume, type = 'sine') {
+function updateAudioButton(channel) {
+  const button = $(channel + '-toggle');
+  const enabled = soundPreferences[channel];
+  button.querySelector('span').textContent = enabled ? 'på' : 'av';
+  button.setAttribute('aria-pressed', String(enabled));
+}
+
+function tone(channel, pitch, time, duration, volume, type = 'sine') {
   const oscillator = audio.createOscillator();
   const gain = audio.createGain();
   oscillator.type = type;
@@ -206,7 +236,7 @@ function tone(pitch, time, duration, volume, type = 'sine') {
   gain.gain.exponentialRampToValueAtTime(volume, time + .016);
   gain.gain.exponentialRampToValueAtTime(.001, time + duration);
   oscillator.connect(gain);
-  gain.connect(audio.destination);
+  gain.connect(audioChannels[channel]);
   oscillator.start(time);
   oscillator.stop(time + duration);
 }
@@ -214,33 +244,37 @@ function tone(pitch, time, duration, volume, type = 'sine') {
 const melody = [72, 76, 79, 76, 74, 77, 81, 77, 76, 79, 84, 79, 74, 77, 79, 67];
 const bass = [48, 50, 52, 55];
 function updateMusic() {
-  if (!soundOn || audio?.state !== 'running' || document.hidden || state !== 'running') return;
+  if (!soundPreferences.music || audio?.state !== 'running' || document.hidden || state !== 'running') return;
   if (audio.currentTime < melodyTime) return;
   melodyTime = audio.currentTime + .015;
-  tone(melody[noteIndex], melodyTime, .19, .033, 'triangle');
-  if (noteIndex % 4 === 0) tone(bass[noteIndex / 4], melodyTime, .49, .055);
+  tone('music', melody[noteIndex], melodyTime, .19, .033, 'triangle');
+  if (noteIndex % 4 === 0) tone('music', bass[noteIndex / 4], melodyTime, .49, .055);
   noteIndex = (noteIndex + 1) % melody.length;
   melodyTime += .22;
 }
 
 function soundEffect(effect) {
-  if (!soundOn || audio?.state !== 'running') return;
+  if (!soundPreferences.effects || audio?.state !== 'running') return;
   const notes = { jump: [81], crash: [46], checkpoint: [76, 81], win: [72, 76, 79, 84] };
-  notes[effect].forEach((pitch, index) => tone(pitch, audio.currentTime + index * .105, .14, .06));
+  notes[effect].forEach((pitch, index) => tone('effects', pitch, audio.currentTime + index * .105, .14, .06));
 }
 
 $('play').addEventListener('click', () => start('normal', mapSelection));
 $('practice').addEventListener('click', () => start('practice', mapSelection));
-$('sound').addEventListener('click', () => {
-  soundOn = !soundOn;
-  if (soundOn) enableAudio();
-  else if (audio?.state === 'running') audio.suspend().catch(() => {});
-  updateSoundButton();
-  saveGame();
-});
+for (const channel of Object.keys(soundPreferences)) {
+  updateAudioButton(channel);
+  $(channel + '-toggle').addEventListener('click', () => {
+    soundPreferences[channel] = !soundPreferences[channel];
+    if (soundPreferences[channel]) enableAudio();
+    if (audioChannels[channel]) {
+      audioChannels[channel].gain.value = Number(soundPreferences[channel]);
+    }
+    updateAudioButton(channel);
+    saveGame();
+  });
+}
 window.addEventListener('pagehide', saveGame);
 drawPortrait();
 renderCharacters();
 renderMap();
 selectWorld(activeWorldId);
-updateSoundButton();

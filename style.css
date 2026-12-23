@@ -64,7 +64,16 @@ kbd { font: inherit; font-weight: 800; }
 
 main { width: min(100% - 24px, 1070px); padding-block: 12px; }
 main:has(#stage:not([hidden])) { width: min(100% - 24px, 1070px, calc((100svh - 122px) * 2)); }
-#sound { padding: .32em .7em; white-space: nowrap; }
+header { flex-wrap: wrap; }
+.audio-controls { display: flex; gap: 5px; }
+.audio-controls button { padding: .32em .55em; white-space: nowrap; font-size: .84rem; }
+.audio-controls span { display: inline-block; min-width: 1.65em; border-radius: 5px; background: #c7e7b8; }
+.audio-controls button[aria-pressed="false"] span { background: #eadfc3; }
+@media (max-width: 520px) {
+  header { gap: 5px; }
+  .brand { font-size: .85rem; }
+  .audio-controls button { font-size: .72rem; }
+}
 .welcome {
   display: flex; align-items: center; gap: clamp(10px, 3vw, 38px);
   background: #d2ebbf; border: 2px solid #184f46; border-radius: 19px;

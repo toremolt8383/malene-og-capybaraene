@@ -5,16 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#14564c">
   <title>Malene og Capybaraene</title>
-  <link rel="stylesheet" href="style.css?v=5-baner">
+  <link rel="stylesheet" href="style.css?v=landskap">
   <script src="worlds.js?v=5-baner" defer></script>
-  <script src="game.js?v=5-baner" defer></script>
-  <script src="lobby.js" defer></script>
+  <script src="game.js?v=landskap" defer></script>
+  <script src="scenery.js?v=landskap" defer></script>
+  <script src="lobby.js?v=landskap" defer></script>
 </head>
 <body>
   <main>
     <header>
       <div class="brand">Malene og Capybaraene</div>
-      <button id="sound" type="button" aria-pressed="true">Lyd på</button>
+      <div class="audio-controls" role="group" aria-label="Lydinnstillinger">
+        <button id="music-toggle" type="button" aria-pressed="true">Musikk <span aria-hidden="true">på</span></button>
+        <button id="effects-toggle" type="button" aria-pressed="true">Lydeffekter <span aria-hidden="true">på</span></button>
+      </div>
     </header>
     <div id="lobby">
       <section class="welcome" aria-labelledby="welcome-title">
