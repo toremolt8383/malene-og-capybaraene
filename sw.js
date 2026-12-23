@@ -2,10 +2,10 @@
 
 const scope = new URL(self.registration.scope);
 const prefix = 'capybara-' + scope.pathname + '-';
-const cacheName = prefix + 'hjemskjerm-2';
+const cacheName = prefix + 'hjemskjerm-3';
 const pages = [
   './', './index.html', './manifest.webmanifest',
-  './style.css?v=hjemskjerm', './install.js?v=hjemskjerm',
+  './style.css?v=spillogo', './install.js?v=hjemskjerm',
   './worlds.js?v=5-baner', './usage.js?v=bruksinfo', './game.js?v=hjemskjerm',
   './scenery.js?v=landskap', './welcome.js?v=spillerliste', './lobby.js?v=spillerliste',
   './icons/capybara-180.png', './icons/capybara-192.png', './icons/capybara-512.png',
