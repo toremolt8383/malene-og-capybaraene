@@ -71,21 +71,6 @@ async function flushUsage(keepalive = false) {
   }
 }
 
-const shareUsageControl = document.getElementById('share-usage');
-shareUsageControl.checked = shareUsage;
-shareUsageControl.addEventListener('change', () => {
-  shareUsage = shareUsageControl.checked;
-  try {
-    localStorage.setItem(usagePreferenceKey, shareUsage ? 'on' : 'off');
-    if (!shareUsage) localStorage.removeItem(usageGuestKey);
-  } catch { /* Keep the current session preference. */ }
-  if (!shareUsage) {
-    clearTimeout(usageTimer);
-    usageTimer = undefined;
-    usageSession = undefined;
-    usageGuest = undefined;
-  }
-});
 window.addEventListener('online', () => flushUsage());
 window.addEventListener('pagehide', () => flushUsage(true));
 document.addEventListener('visibilitychange', () => {

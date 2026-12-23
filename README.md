@@ -28,7 +28,7 @@ En senere fase kan legge til spillerprofiler med kallenavn og kode, synkronisert
 
 Spillet lagrer spillerne på enheten. Velg navn i spillerlisten for å hente fremgang og figurvalg. En ny spiller kan velge å ta med gjestens fremgang. Spill som gjest er fortsatt tilgjengelig. Navnene brukes bare i nettleseren.
 
-Når deling er på, sender spillet bare en tilfeldig nettleserkode, en øktkode og fremgang per bane til mottaket. Spilleren kan slå av deling under **Bruksstatistikk** på startsiden. Den separate, private spilleroversikten på ChatGPT Sites krever innlogging som eier.
+Når deling er på, sender spillet bare en tilfeldig nettleserkode, en øktkode og fremgang per bane til mottaket. **Bruksstatistikk** på startsiden forklarer hva som deles. Tidligere valg om å slå av deling blir respektert. Den separate, private spilleroversikten på ChatGPT Sites krever innlogging som eier.
 
 ## Fullskjerm og hjemskjerm
 
