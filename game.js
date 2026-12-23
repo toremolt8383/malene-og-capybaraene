@@ -93,6 +93,7 @@ function start(selectedMode, selectedId = activeWorldId) {
   ui['mode-badge'].hidden = mode !== 'easy';
   ui.jump.focus({ preventScroll: true });
   if (practice) notice(world.cues[0][1], 3);
+  else if (world.balloons) notice('Hopp på ballongene for stjerner og kontrollpunkter.', 2.7);
   else notice('Hopp gjennom en gullring for å aktivere et kontrollpunkt.', 2.7);
   updateProgress();
 }
@@ -160,6 +161,7 @@ function simulate(dt) {
 
   // A slower world clock preserves the distance a jump covers.
   const motionStep = mode === 'easy' ? dt * easyPace : dt;
+  const previouslyGrounded = runner.grounded;
   const previousY = runner.y;
   const previousX = runner.x;
   runner.x += world.speed * motionStep;
@@ -183,6 +185,22 @@ function simulate(dt) {
       return;
     }
   }
+  let slope = 0;
+  if (!runner.grounded) {
+    for (const [x, size, rise] of world.slides || []) {
+      if (runner.x < x || runner.x >= x + size) continue;
+      const top = ground - rise + rise * (runner.x - x) / size;
+      const previousTop = ground - rise + rise * Math.max(0, previousX - x) / size;
+      const followingSlide = previouslyGrounded && Math.abs(previousY - previousTop) <= 9;
+      if (followingSlide || (previousY <= previousTop && runner.y >= top && runner.vy >= 0)) {
+        runner.y = top;
+        runner.vy = 0;
+        runner.grounded = true;
+        slope = rise / size;
+      }
+      break;
+    }
+  }
   if (runner.y >= ground) {
     runner.y = ground;
     runner.vy = 0;
@@ -201,7 +219,7 @@ function simulate(dt) {
   }
 
   if (runner.grounded) {
-    runner.angle = 0;
+    runner.angle = Math.atan(slope);
   } else {
     runner.rotation += motionStep * 2 * Math.PI / (2 * jumpSpeed / gravity);
     runner.angle = runner.rotation;
@@ -239,7 +257,7 @@ function checkRings(previousX) {
     if (Math.abs(runner.y - 22 - (ground - rise)) > 31) continue;
     reachedRings.add(x);
     ringFlash = {x, y: ground - rise, time: elapsed};
-    soundEffect('ring');
+    soundEffect(world.balloons ? 'balloon' : 'ring');
     if (mode === 'practice') {
       notice('Flott! Du traff øvingsringen.', 1.3);
     } else {
@@ -279,19 +297,63 @@ function drawConfetti() {
   }
 }
 
+function drawBalloon(x, y, popped) {
+  if (popped) {
+    rounded('#fff5db', x - 2, y + 3, 4, 50, 2);
+    shape('#a8f5b0', [[x + 2, y + 3], [x + 23, y + 11], [x + 2, y + 19]]);
+    return;
+  }
+  ctx.strokeStyle = '#775456';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y + 21);
+  ctx.bezierCurveTo(x + 9, y + 31, x - 8, y + 38, x + 1, y + 49);
+  ctx.stroke();
+  shape('#ad4966', [[x, y + 16], [x - 6, y + 28], [x + 6, y + 28]]);
+  ellipse('#804252', x, y, 23, 29);
+  ellipse('#ff8da8', x, y - 1, 19, 25);
+  ellipse('#ffe1ce', x - 7, y - 12, 5, 8);
+}
+
+function drawSlides(camera) {
+  for (const [x, size, rise] of world.slides || []) {
+    const left = x - camera;
+    const right = left + size;
+    if (right < 0 || left > width) continue;
+    const top = ground - rise;
+    shape('#46556b', [[left, top], [right, ground], [left, ground]]);
+    shape('#80ceda', [[left, top], [right, ground], [right - 24, ground], [left, top + 11]]);
+    shape('#fff0b7', [[left, top], [right, ground], [right - 10, ground], [left, top + 4]]);
+    for (let offset = 50; offset < size - 24; offset += 48) {
+      const y = top + rise * offset / size;
+      if (ground - y > 18) rounded('#414e62', left + offset, y + 13, 5, ground - y - 13, 2);
+    }
+    // A few speed lines make the direction of the slide clear.
+    for (let offset = 40; offset < size - 40; offset += 69) {
+      const x = left + offset;
+      const y = top + rise * offset / size - 10;
+      shape('#f8f2cd', [[x - 16, y - 7], [x + 8, y + 1], [x + 2, y + 3]]);
+    }
+  }
+}
+
 function drawRings(camera) {
   for (const [x, rise, percent] of world.rings || []) {
     const center = x - camera;
     if (center < -35 || center > width + 35) continue;
     const reached = reachedRings.has(x);
-    ctx.beginPath();
-    ctx.ellipse(center, ground - rise, 22, 35, 0, 0, Math.PI * 2);
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = '#884c60';
-    ctx.stroke();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = reached ? '#a8f5b0' : '#ffe480';
-    ctx.stroke();
+    if (world.balloons) {
+      drawBalloon(center, ground - rise, reached);
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(center, ground - rise, 22, 35, 0, 0, Math.PI * 2);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#884c60';
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = reached ? '#a8f5b0' : '#ffe480';
+      ctx.stroke();
+    }
     if (percent && percent < 100) {
       rounded('#274b43', center - 23, ground - rise - 57, 46, 18, 5);
       ctx.fillStyle = '#fff4d8';
@@ -407,7 +469,8 @@ function drawLevel(camera) {
 
 function draw() {
   const camera = runner.x - viewPlayerX;
-  drawScenery(activeWorldId, camera);
+  drawScenery(world.theme || activeWorldId, camera);
+  drawSlides(camera);
   drawLevel(camera);
   drawRings(camera);
   if (state !== 'retry') {

@@ -51,6 +51,21 @@ const landscapes = {
     hills: ['#aea0ce', '#9189bd'], soil: '#625179', turf: '#9e90bb', stripe: '#f6cce6', fleck: '#8577a2',
     landmark: palaceLandmark,
   },
+  rapids: {
+    sky: ['#559ec3', '#d3f5db'], light: '#eaffc2', haze: '#83c8c0',
+    hills: ['#389683', '#26726f'], soil: '#334f55', turf: '#59aa85', stripe: '#b1e3a8', fleck: '#64857e',
+    landmark: rapidsLandmark,
+  },
+  clockwork: {
+    sky: ['#a5a1b4', '#ffe0a8'], light: '#fff3d9', haze: '#d5b08d',
+    hills: ['#bb8e76', '#886c80'], soil: '#51454b', turf: '#b27864', stripe: '#ffd6a3', fleck: '#907775',
+    landmark: clockworkLandmark,
+  },
+  starlight: {
+    sky: ['#252f57', '#716fa1'], light: '#f5e8c1', haze: '#766b9f',
+    hills: ['#635f8f', '#4b4d78'], soil: '#373659', turf: '#8980bd', stripe: '#e8badf', fleck: '#6a669c',
+    landmark: starlightLandmark,
+  },
 };
 
 landscapes.training = landscapes.valley;
@@ -93,6 +108,53 @@ function palaceLandmark(target, x, y) {
     rounded(color, x + dx, top, 33, rise + 42, 3, target);
     fillPath(target, '#826aa4', [[x + dx - 3, top], [x + dx + 17, top - 28], [x + dx + 37, top]]);
     rounded('#fff1c9', x + dx + 12, top + 15, 10, 19, 5, target);
+  }
+}
+
+function rapidsLandmark(target, x, y) {
+  rounded('#2d726d', x - 111, y - 94, 196, 133, 25, target);
+  rounded('#72cfda', x - 27, y - 84, 48, 123, 11, target);
+  rounded('#c0eef1', x - 20, y - 78, 9, 109, 4, target);
+  rounded('#9be7db', x + 3, y - 69, 5, 90, 2, target);
+  ellipse('#9be7db', x, y + 36, 63, 12, target);
+  tree(target, x - 78, y - 78, .55, '#4c9274', '#72b780');
+  tree(target, x + 49, y - 81, .7, '#407a64', '#7cb87a');
+}
+
+function clockworkLandmark(target, x, y) {
+  for (const [dx, rise] of [[-86, 94], [-38, 134], [31, 111], [78, 74]]) {
+    rounded('#92717e', x + dx, y - rise, 40, rise + 36, 4, target);
+    rounded('#ffd88c', x + dx + 26, y - rise + 17, 5, 13, 2, target);
+  }
+  const cx = x - 14;
+  const cy = y - 60;
+  for (let i = 0; i < 10; i++) {
+    target.save();
+    target.translate(cx, cy);
+    target.rotate(i * Math.PI / 5);
+    rounded('#c4937b', -7, -48, 14, 17, 3, target);
+    target.restore();
+  }
+  ellipse('#c4937b', cx, cy, 41, 41, target);
+  ellipse('#f0c291', cx, cy, 29, 29, target);
+  ellipse('#8d6e81', cx, cy, 11, 11, target);
+}
+
+function starlightLandmark(target, x, y) {
+  ellipse('#646392', x - 60, y + 15, 67, 24, target);
+  ellipse('#b697d2', x + 7, y - 83, 56, 36, target);
+  target.save();
+  target.translate(x + 7, y - 83);
+  target.rotate(-.32);
+  target.beginPath();
+  target.ellipse(0, 0, 84, 15, 0, 0, Math.PI * 2);
+  target.lineWidth = 6;
+  target.strokeStyle = '#e0c1df';
+  target.stroke();
+  target.restore();
+  for (const [dx, dy] of [[-95,-132],[-45,-46],[64,-145],[101,-58]]) {
+    const px=x+dx, py=y+dy;
+    fillPath(target, '#f7e3ba', [[px-7,py],[px-2,py-2],[px,py-8],[px+2,py-2],[px+7,py],[px+2,py+2],[px,py+8],[px-2,py+2]]);
   }
 }
 

@@ -181,7 +181,7 @@ function renderMap(region) {
   art.setLineDash([]);
 
   for (const node of nodes) {
-    const landscape = landscapes[node.id];
+    const landscape = landscapes[worlds[node.id]?.theme || node.id];
     if (landscape) {
       ellipse('#f7e4bc', node.x, node.y + 4, 52, 22, art);
       ellipse(landscape.turf, node.x, node.y + 1, 47, 16, art);
@@ -202,28 +202,33 @@ function renderMap(region) {
   }
 }
 
-function volcanoCompleted() {
-  const record = progressRecords.get('volcano');
-  return record?.best === 100 || record?.normal === true;
+function hasFinishedWorld(id) {
+  const node = mapNodes.find(entry => entry.id === id);
+  const record = progressRecords.get(id);
+  // Before the tutorial existed, a recorded completion opened the original route.
+  return record?.normal === true || record?.easy === true || (!node.region && record?.best === 100);
+}
+
+function canEnterRegion(region) {
+  const {from} = mapRegions.find(entry => entry.id === region);
+  return !from || hasFinishedWorld(from);
 }
 
 function updateRegionControls(region) {
-  const unlocked = volcanoCompleted();
-  const islandsButton = $('region-islands');
-  islandsButton.disabled = !unlocked;
-  islandsButton.textContent = unlocked ? 'Glimmerøyene' : '🔒 Glimmerøyene';
-  islandsButton.setAttribute('aria-pressed', String(region === 'islands'));
-  $('region-original').setAttribute('aria-pressed', String(region === 'original'));
-  $('region-description').textContent = unlocked ? '' : 'Fullfør Vulkanøya for å åpne Glimmerøyene.';
+  for (const entry of mapRegions) {
+    const button = $('region-' + entry.id);
+    button.disabled = !canEnterRegion(entry.id);
+    button.textContent = (button.disabled ? '🔒 ' : '') + entry.name;
+    button.setAttribute('aria-pressed', String(region === entry.id));
+  }
+  const nextLocked = mapRegions.find(entry => !canEnterRegion(entry.id));
+  $('region-description').textContent = nextLocked
+    ? 'Fullfør ' + worlds[nextLocked.from].name + ' for å åpne ' + nextLocked.name + '.' : '';
 }
 
 function canPlayWorld(node) {
-  if (!worlds[node.id] || (node.region === 'islands' && !volcanoCompleted())) return false;
-  if (!node.from) return true;
-  const parent = mapNodes.find(entry => entry.id === node.from);
-  const record = progressRecords.get(node.from);
-  // Before the tutorial existed, a recorded completion opened the original route.
-  return record?.normal === true || record?.easy === true || (!parent.region && record?.best === 100);
+  return Boolean(worlds[node.id]) && canEnterRegion(node.region || 'original') &&
+    (!node.from || hasFinishedWorld(node.from));
 }
 
 function completionLabel(record) {
@@ -236,7 +241,7 @@ function completionLabel(record) {
 
 function selectWorld(id) {
   let node = mapNodes.find(entry => entry.id === id);
-  if (!node || (node.region === 'islands' && !volcanoCompleted())) {
+  if (!node || !canEnterRegion(node.region || 'original')) {
     node = mapNodes.find(entry => entry.id === 'valley');
   }
   id = mapSelection = node.id;
@@ -335,15 +340,21 @@ function updateMusic() {
 
 function soundEffect(effect) {
   if (!soundPreferences.effects || audio?.state !== 'running') return;
-  const notes = { ring: [79, 88], jump: [81], crash: [46], checkpoint: [76, 81], win: [72, 76, 79, 84] };
+  const notes = { balloon: [96, 72], ring: [79, 88], jump: [81], crash: [46], checkpoint: [76, 81], win: [72, 76, 79, 84] };
   notes[effect].forEach((pitch, index) => tone('effects', pitch, audio.currentTime + index * .105, .14, .06));
 }
 
 $('play-easy').addEventListener('click', () => start('easy', mapSelection));
 $('play').addEventListener('click', () => start('normal', mapSelection));
 $('practice').addEventListener('click', () => start('practice'));
-$('region-original').addEventListener('click', () => selectWorld('valley'));
-$('region-islands').addEventListener('click', () => selectWorld('pearl'));
+for (const region of mapRegions) {
+  const button = document.createElement('button');
+  button.id = 'region-' + region.id;
+  button.type = 'button';
+  button.setAttribute('aria-describedby', 'region-description');
+  button.addEventListener('click', () => selectWorld(region.first));
+  $('map-regions').append(button);
+}
 for (const channel of Object.keys(soundPreferences)) {
   updateAudioButton(channel);
   $(channel + '-toggle').addEventListener('click', () => {

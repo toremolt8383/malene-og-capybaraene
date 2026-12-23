@@ -184,6 +184,79 @@ const worlds = {
   },
 };
 
+// Each quarter has its own rhythm: a jump sequence, a staircase, a slide
+// and another sequence. Nothing shares the landing space around a checkpoint.
+const actionSections = {
+  rapids: {start: 1055, gaps: [420, 690], slideLength: 332, peaks: [39, 64, 89, 114, 139]},
+  clockwork: {start: 1110, gaps: [335, 595, 855], slideLength: 298, peaks: [43, 68, 93, 118, 145]},
+  starlight: {start: 1160, gaps: [330, 580, 855], slideLength: 366, peaks: [44, 71, 98, 124, 149]},
+};
+
+const actionWorlds = [
+  {id: 'rapids', name: 'Fossefallriket', from: 'rainbow', icon: '💦', speed: 365, courses: [
+    ['drift', 'Elvebruset', [3,4,3,4], [2,1,2,2]],
+    ['cascade', 'Fossetrappa', [4,3,4,4], [1,3,2,2]],
+    ['whirlpool', 'Virvelsvingen', [3,4,5,4], [2,2,1,3]],
+    ['rapids-race', 'Strykrittet', [4,5,4,5], [3,1,3,2]],
+    ['falls', 'Storfossen', [5,4,5,5], [2,3,2,3]],
+  ]},
+  {id: 'clockwork', name: 'Tannhjulriket', from: 'falls', icon: '⚙️', speed: 375, courses: [
+    ['cogs', 'Tannhjulstorget', [3,4,4,4], [1,2,3,2]],
+    ['pendulum', 'Pendeltårnet', [4,5,3,4], [2,3,1,3]],
+    ['spring', 'Fjærhallen', [4,3,5,4], [3,1,2,3]],
+    ['chute', 'Maskinrenna', [5,4,4,5], [2,3,3,2]],
+    ['clock', 'Klokketårnet', [5,5,4,5], [3,2,3,3]],
+  ]},
+  {id: 'starlight', name: 'Stjernehimmelen', from: 'clock', icon: '🌠', speed: 385, courses: [
+    ['orbit', 'Månebanen', [4,3,4,4], [1,3,2,3]],
+    ['comet', 'Kometrennen', [4,4,5,4], [2,3,1,3]],
+    ['meteor', 'Meteortrappa', [4,5,4,5], [3,2,3,1]],
+    ['nebula', 'Stjernetåka', [5,4,5,4], [2,3,3,2]],
+    ['supernova', 'Supernovaspurten', [5,5,5,5], [3,3,2,3]],
+  ]},
+];
+
+const actionMapPositions = [[118, 226], [286, 207], [446, 167], [414, 63], [183, 70]];
+const quarterLength = 2800;
+
+function createActionCourse(name, theme, speed, heights, rhythms, courseIndex) {
+  const style = actionSections[theme];
+  const blocks = [];
+  const spikes = [];
+  const slides = [];
+  function addSpikes(x, count) {
+    for (let i = 0; i < count; i++) spikes.push([x + i * 35, 30]);
+  }
+  for (const [quarter, stairCount] of heights.entries()) {
+    const origin = quarter * quarterLength;
+    const rhythm = rhythms[quarter];
+    for (const [i, position] of style.gaps.entries()) {
+      const count = i === quarter % style.gaps.length ? rhythm : 1 + (i + courseIndex + quarter) % 2;
+      addSpikes(origin + position, count);
+    }
+    const stairStart = origin + style.start + (quarter % 2) * 17;
+    const stairSpacing = 164 + (courseIndex % 3) * 3;
+    for (let stair = 0; stair < stairCount; stair++) {
+      blocks.push([stairStart + stair * stairSpacing, stair === stairCount - 1 ? 119 : 108, style.peaks[stair]]);
+    }
+    const [lastX, lastWidth, rise] = blocks.at(-1);
+    const slideStart = lastX + lastWidth;
+    const slideLength = style.slideLength + (quarter % 2) * 24;
+    slides.push([slideStart, slideLength, rise]);
+    addSpikes(slideStart + slideLength + 215, quarter % 2 === 0 ? rhythm : 2);
+    if (slideStart + slideLength + 560 <= origin + quarterLength - 120) {
+      addSpikes(slideStart + slideLength + 472, courseIndex > 1 ? 2 : 1);
+    }
+  }
+  return { name, theme, speed, length: quarterLength * 4, blocks, spikes, slides, balloons: true };
+}
+
+for (const region of actionWorlds) {
+  for (const [index, [id, name, heights, rhythms]] of region.courses.entries()) {
+    worlds[id] = createActionCourse(name, region.id, region.speed + index * 3, heights, rhythms, index);
+  }
+}
+
 // Reserve space for the jump and a safe ground landing. Keep stairs and grouped
 // spikes together so removing one obstacle cannot leave an unreachable step.
 function obstaclesOutsideCheckpoints(obstacles, rings, groupGap) {
@@ -220,6 +293,23 @@ const mapNodes = [
   { id: 'sunset', name: 'Solnedgangsbroa', icon: '🌅', difficulty: 'Krevende', region: 'islands', x: 414, y: 63, from: 'crystal' },
   { id: 'rainbow', name: 'Regnbuepalasset', icon: '🌈', difficulty: 'Mest krevende', region: 'islands', x: 183, y: 70, from: 'sunset' },
 ];
+
+const mapRegions = [
+  { id: 'original', name: 'Første verden', first: 'valley' },
+  { id: 'islands', name: 'Glimmerøyene', first: 'pearl', from: 'volcano' },
+  ...actionWorlds.map(region => ({id: region.id, name: region.name, first: region.courses[0][0], from: region.from})),
+];
+
+for (const region of actionWorlds) {
+  for (const [index, [id, name]] of region.courses.entries()) {
+    const [x, y] = actionMapPositions[index];
+    mapNodes.push({
+      id, name, x, y, region: region.id, icon: region.icon,
+      difficulty: index < (region.id === 'starlight' ? 1 : 2) ? 'Krevende' : 'Mest krevende',
+      from: index === 0 ? region.from : region.courses[index - 1][0],
+    });
+  }
+}
 
 const characters = [
   { id: 'orange', name: 'Appelsin', icon: '🍊', fur: '#bf8857', face: '#d99e69' },
