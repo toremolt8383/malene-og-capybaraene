@@ -17,6 +17,9 @@ const ui = Object.fromEntries(
 let world = worlds.valley;
 let state = 'menu';
 let nextWorld = null;
+const reachedRings = new Set();
+let ringFlash;
+let confetti = [];
 let mode = 'normal';
 let runner;
 let checkpoint;
@@ -51,7 +54,7 @@ function notice(message, seconds) {
 
 function updateProgress() {
   const percent = state === 'won' ? 100 : Math.floor(100 * runner.x / world.length);
-  if (state === 'running' || state === 'won') {
+  if (mode === 'normal' && (state === 'running' || state === 'won')) {
     recordProgress(percent);
     recordUsageProgress(activeWorldId, percent);
   }
@@ -62,15 +65,19 @@ function updateProgress() {
 }
 
 function start(selectedMode, selectedId = activeWorldId) {
+  const practice = selectedMode === 'practice';
   const node = mapNodes.find(entry => entry.id === selectedId);
-  if (!node || !canPlayWorld(node)) return;
-  activeWorldId = selectedId;
-  world = worlds[selectedId];
+  if (!practice && (!node || !canPlayWorld(node))) return;
+  activeWorldId = practice ? 'training' : selectedId;
+  world = worlds[activeWorldId];
+  reachedRings.clear();
+  ringFlash = undefined;
+  confetti = [];
   document.documentElement.classList.add('playing');
   openGame();
   ui.stage.setAttribute('aria-label', world.name);
   enableAudio();
-  startUsageSession();
+  if (!practice) startUsageSession();
   mode = selectedMode;
   state = 'running';
   clearGameSelection();
@@ -82,7 +89,8 @@ function start(selectedMode, selectedId = activeWorldId) {
   ui.jump.hidden = false;
   ui.hud.hidden = false;
   ui.jump.focus({ preventScroll: true });
-  notice(mode === 'practice' ? 'Øvingsmodus' : 'Klar, ferdig, hopp!', 1.35);
+  if (practice) notice(world.cues[0][1], 3);
+  else notice('Klar, ferdig, hopp!', 1.35);
   updateProgress();
 }
 
@@ -96,9 +104,11 @@ function showMenu(won = false) {
   updateProgress();
   flushUsage(true);
   if (won) {
+    confetti = makeConfetti();
     ui.message.textContent = attempts === 1 ? 'I mål på første forsøk!' : 'I mål etter ' + attempts + ' forsøk!';
     if (newUnlocks.length) ui.message.textContent += ' Ny figur: ' + newUnlocks.join(', ') + '!';
-    nextWorld = mapNodes.find(node => node.from === activeWorldId && canPlayWorld(node));
+    nextWorld = mode === 'normal' && mapNodes.find(node => node.from === activeWorldId && canPlayWorld(node));
+    if (mode === 'practice') ui.message.textContent = 'Fullført! Velg en vanlig bane på kartet når du er klar.';
     ui['next-prompt'].hidden = ui['next-world'].hidden = !nextWorld;
     ui['next-prompt'].textContent = nextWorld ? 'Vil du videre til ' + nextWorld.name + '?' : '';
     ui.again.classList.toggle('primary', !nextWorld);
@@ -143,6 +153,7 @@ function simulate(dt) {
   jumpBuffer = Math.max(0, jumpBuffer - dt);
 
   const previousY = runner.y;
+  const previousX = runner.x;
   runner.x += world.speed * dt;
   runner.vy += gravity * dt;
   runner.y += runner.vy * dt;
@@ -192,16 +203,80 @@ function simulate(dt) {
     for (const mark of world.checkpoints) {
       if (mark > checkpoint && runner.x >= mark) {
         checkpoint = mark;
-        notice('Kontrollpunkt!', 1);
+        notice(world.cues.find(([x]) => x === mark)?.[1] || 'Kontrollpunkt!', 3);
         soundEffect('checkpoint');
       }
     }
   }
+  checkRings(previousX);
   if (runner.x >= world.length) {
     showMenu(true);
     return;
   }
   updateProgress();
+}
+
+function checkRings(previousX) {
+  for (const [x, rise] of world.rings || []) {
+    if (x <= previousX || x > runner.x || reachedRings.has(x)) continue;
+    if (Math.abs(runner.y - 22 - (ground - rise)) > 31) continue;
+    reachedRings.add(x);
+    ringFlash = {x, y: ground - rise, time: elapsed};
+    soundEffect('ring');
+  }
+}
+
+const celebrationColors = ['#ffe06b', '#ff8c98', '#68dcbb', '#f9f8e8', '#987df0', '#f7ac63'];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function makeConfetti() {
+  return Array.from({length: 78}, (_, index) => ({
+    x: width * (.26 + Math.random() * .64),
+    speedX: (Math.random() - .5) * 400,
+    speedY: -130 - Math.random() * 335,
+    angle: Math.random() * Math.PI,
+    color: celebrationColors[index % celebrationColors.length],
+    time: elapsed,
+  }));
+}
+
+function drawConfetti() {
+  for (const piece of confetti) {
+    const age = elapsed - piece.time;
+    if (age > (reducedMotion.matches ? 1 : 2.5)) break;
+    const y = reducedMotion.matches ? 70 + 110 * Math.sin(piece.angle) : height * .64 + piece.speedY * age + 178 * age * age;
+    ctx.save();
+    ctx.translate(piece.x + (reducedMotion.matches ? 0 : piece.speedX * age), y);
+    ctx.rotate(piece.angle + (reducedMotion.matches ? 0 : age * 4));
+    ctx.fillStyle = piece.color;
+    ctx.fillRect(-4, -2, 8, 4);
+    ctx.restore();
+  }
+}
+
+function drawRings(camera) {
+  for (const [x, rise] of world.rings || []) {
+    const center = x - camera;
+    if (center < -35 || center > width + 35 || reachedRings.has(x)) continue;
+    ctx.beginPath();
+    ctx.ellipse(center, ground - rise, 22, 35, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#884c60';
+    ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#ffe480';
+    ctx.stroke();
+  }
+  if (!ringFlash) return;
+  const age = elapsed - ringFlash.time;
+  if (age > .45) return;
+  for (let i = 0; i < 10; i++) {
+    const angle = i * Math.PI / 5;
+    const distance = reducedMotion.matches ? 21 : 12 + age * 95;
+    ellipse(celebrationColors[i % celebrationColors.length],
+      ringFlash.x - camera + Math.cos(angle) * distance,
+      ringFlash.y + Math.sin(angle) * distance, 3.5, 2.5);
+  }
 }
 
 function shape(color, points) {
@@ -301,6 +376,7 @@ function draw() {
   const camera = runner.x - viewPlayerX;
   drawScenery(activeWorldId, camera);
   drawLevel(camera);
+  drawRings(camera);
   if (state !== 'retry') {
     capybara(viewPlayerX, runner.y, runner.angle, runner.grounded ? runner.x / 12 : 0);
   } else {
@@ -311,6 +387,7 @@ function draw() {
         runner.y - 17 + Math.sin(angle) * offset, 4, 4);
     }
   }
+  if (state === 'won') drawConfetti();
 }
 
 function frame(timestamp) {

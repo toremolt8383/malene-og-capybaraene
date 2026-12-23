@@ -25,6 +25,7 @@ const soundPreferences = {
 };
 let activeWorldId = 'valley';
 let mapSelection = activeWorldId;
+let shownRegion;
 let newUnlocks = [];
 let audio;
 const audioChannels = {};
@@ -129,7 +130,15 @@ function drawPortrait() {
   capybara(132, 150, 0, 0, .77, characters[0], portrait);
 }
 
-function renderMap() {
+function renderMap(region) {
+  shownRegion = region;
+  const nodes = mapNodes.filter(node => (node.region || 'original') === region);
+  const map = $('map');
+  for (const oldNode of map.querySelectorAll('button')) oldNode.remove();
+  $('region-original').setAttribute('aria-pressed', String(region === 'original'));
+  $('region-islands').setAttribute('aria-pressed', String(region === 'islands'));
+  $('region-description').textContent = region === 'islands' && !canPlayWorld(nodes[0])
+    ? 'Fullfør Vulkanøya for å åpne Glimmerøyene.' : '';
   const art = $('map-art').getContext('2d');
   const water = art.createLinearGradient(0, 0, 0, 290);
   water.addColorStop(0, '#a0d7d0');
@@ -144,8 +153,8 @@ function renderMap() {
   art.lineWidth = 8;
   art.lineCap = 'round';
   art.setLineDash([6, 9]);
-  for (const node of mapNodes) {
-    const parent = mapNodes.find(entry => entry.id === node.from);
+  for (const node of nodes) {
+    const parent = nodes.find(entry => entry.id === node.from);
     if (!parent) continue;
     art.beginPath();
     art.moveTo(parent.x, parent.y);
@@ -154,7 +163,7 @@ function renderMap() {
   }
   art.setLineDash([]);
 
-  for (const node of mapNodes) {
+  for (const node of nodes) {
     const landscape = landscapes[node.id];
     if (landscape) {
       ellipse('#f7e4bc', node.x, node.y + 4, 52, 22, art);
@@ -172,18 +181,24 @@ function renderMap() {
     button.style.left = 100 * node.x / 560 + '%';
     button.style.top = 100 * node.y / 290 + '%';
     button.addEventListener('click', () => selectWorld(node.id));
-    $('map').append(button);
+    map.append(button);
   }
 }
 
 function canPlayWorld(node) {
-  return Boolean(worlds[node.id]) &&
-    (!node.from || progressRecords.get(node.from)?.best === 100);
+  if (!worlds[node.id]) return false;
+  if (!node.from) return true;
+  const parent = mapNodes.find(entry => entry.id === node.from);
+  const record = progressRecords.get(node.from);
+  // Before the tutorial existed, a recorded completion opened the original route.
+  return record?.normal === true || (!parent.region && record?.best === 100);
 }
 
 function selectWorld(id) {
   mapSelection = id;
   const node = mapNodes.find(entry => entry.id === id);
+  const region = node.region || 'original';
+  if (shownRegion !== region) renderMap(region);
   const playable = canPlayWorld(node);
   const record = progressRecords.get(id) || emptyRecord;
   for (const button of $('map').querySelectorAll('button')) {
@@ -197,10 +212,10 @@ function selectWorld(id) {
     detail = record.normal ? 'Normalmodus fullført' : 'Best ' + record.best + ' %';
   } else if (worlds[id]) {
     const prerequisite = mapNodes.find(entry => entry.id === node.from);
-    detail = 'Fullfør ' + prerequisite.name + ' i valgfri modus';
+    detail = 'Fullfør ' + prerequisite.name + ' for å åpne banen';
   }
   $('world-detail').textContent = node.difficulty + ' · ' + detail;
-  $('play').hidden = $('practice').hidden = !playable;
+  $('play').hidden = !playable;
 }
 
 function openGame() {
@@ -215,7 +230,7 @@ function openLobby() {
   $('stage').hidden = true;
   $('controls').hidden = true;
   renderCharacters();
-  selectWorld(activeWorldId);
+  selectWorld(activeWorldId === 'training' ? mapSelection : activeWorldId);
   $('map').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
 }
 
@@ -270,12 +285,14 @@ function updateMusic() {
 
 function soundEffect(effect) {
   if (!soundPreferences.effects || audio?.state !== 'running') return;
-  const notes = { jump: [81], crash: [46], checkpoint: [76, 81], win: [72, 76, 79, 84] };
+  const notes = { ring: [79, 88], jump: [81], crash: [46], checkpoint: [76, 81], win: [72, 76, 79, 84] };
   notes[effect].forEach((pitch, index) => tone('effects', pitch, audio.currentTime + index * .105, .14, .06));
 }
 
 $('play').addEventListener('click', () => start('normal', mapSelection));
-$('practice').addEventListener('click', () => start('practice', mapSelection));
+$('practice').addEventListener('click', () => start('practice'));
+$('region-original').addEventListener('click', () => selectWorld('valley'));
+$('region-islands').addEventListener('click', () => selectWorld('pearl'));
 for (const channel of Object.keys(soundPreferences)) {
   updateAudioButton(channel);
   $(channel + '-toggle').addEventListener('click', () => {
@@ -291,5 +308,4 @@ for (const channel of Object.keys(soundPreferences)) {
 window.addEventListener('pagehide', saveGame);
 drawPortrait();
 renderCharacters();
-renderMap();
 selectWorld(activeWorldId);

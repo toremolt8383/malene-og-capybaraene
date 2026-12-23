@@ -7,6 +7,9 @@ const playerNameInput = document.getElementById('player-name');
 const welcomeTitle = document.getElementById('welcome-title');
 const localPlayerSelect = document.getElementById('local-player');
 const copyProgressLabel = document.getElementById('copy-player-progress-label');
+const deletePlayerDialog = document.getElementById('delete-player-dialog');
+const deletePlayerButton = document.getElementById('delete-player');
+let targetPlayerId;
 const copyProgressControl = document.getElementById('copy-player-progress');
 let localPlayers = [];
 let currentPlayerId = null;
@@ -59,6 +62,7 @@ function updatePlayerPicker() {
   welcomeTitle.textContent = player ? 'Hei, ' + player.name + '!' : 'Velkommen!';
   localPlayerSelect.replaceChildren(new Option('Gjest', ''), ...localPlayers.map(entry => new Option(entry.name, entry.id)));
   localPlayerSelect.value = currentPlayerId || '';
+  deletePlayerButton.hidden = !player;
 }
 
 function chooseLocalPlayer(id) {
@@ -107,6 +111,25 @@ welcomeDialog.addEventListener('cancel', event => {
   }
 });
 document.getElementById('change-name').addEventListener('click', askPlayerName);
+deletePlayerButton.addEventListener('click', () => {
+  const player = localPlayers.find(entry => entry.id === currentPlayerId);
+  if (!player) return;
+  targetPlayerId = player.id;
+  deletePlayerDialog.returnValue = 'cancel';
+  document.getElementById('delete-player-message').textContent =
+    'Slette ' + player.name + ' og fremgangen til denne spilleren fra enheten? Dette kan ikke angres.';
+  deletePlayerDialog.showModal();
+});
+deletePlayerDialog.addEventListener('close', () => {
+  if (deletePlayerDialog.returnValue !== 'delete' || currentPlayerId !== targetPlayerId) return;
+  localPlayers = localPlayers.filter(player => player.id !== targetPlayerId);
+  // Switch without saving the deleted progress over the guest record.
+  currentPlayerId = '';
+  storeLocalPlayers();
+  applyLocalPlayer(saved);
+  updatePlayerPicker();
+  localPlayerSelect.focus();
+});
 localPlayerSelect.addEventListener('change', () => chooseLocalPlayer(localPlayerSelect.value));
 document.addEventListener('DOMContentLoaded', () => {
   updatePlayerPicker();

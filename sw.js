@@ -2,12 +2,12 @@
 
 const scope = new URL(self.registration.scope);
 const prefix = 'capybara-' + scope.pathname + '-';
-const cacheName = prefix + 'hjemskjerm-3';
+const cacheName = prefix + 'glimmeroyene-1';
 const pages = [
   './', './index.html', './manifest.webmanifest',
-  './style.css?v=spillogo', './install.js?v=hjemskjerm',
-  './worlds.js?v=5-baner', './usage.js?v=bruksinfo', './game.js?v=hjemskjerm',
-  './scenery.js?v=landskap', './welcome.js?v=spillerliste', './lobby.js?v=spillerliste',
+  './style.css?v=glimmeroyene', './install.js?v=hjemskjerm',
+  './worlds.js?v=glimmeroyene', './usage.js?v=bruksinfo', './game.js?v=glimmeroyene',
+  './scenery.js?v=glimmeroyene', './welcome.js?v=glimmeroyene', './lobby.js?v=glimmeroyene',
   './icons/capybara-180.png', './icons/capybara-192.png', './icons/capybara-512.png',
 ];
 const knownFiles = new Set(pages.map(page => new URL(page, scope).href));

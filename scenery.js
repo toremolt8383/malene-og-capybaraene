@@ -26,7 +26,75 @@ const landscapes = {
     hills: ['#a36574', '#734d65'], soil: '#433743', turf: '#927168', stripe: '#dcab8c', fleck: '#765763',
     landmark: volcanoLandmark,
   },
+  pearl: {
+    sky: ['#80c9e7', '#f8efd2'], light: '#fff4d1', haze: '#97d9d1',
+    hills: ['#8ccebf', '#6db9b1'], soil: '#a67b68', turf: '#f5d69b', stripe: '#fff1c8', fleck: '#d2a888',
+    landmark: pearlLandmark,
+  },
+  cloud: {
+    sky: ['#8eaee2', '#f6e9fc'], light: '#fff3e1', haze: '#d8e1f2',
+    hills: ['#c6cce6', '#b2bdda'], soil: '#726784', turf: '#dcdef5', stripe: '#f6f2ff', fleck: '#a4a0c2',
+    landmark: cloudLandmark,
+  },
+  crystal: {
+    sky: ['#454669', '#9a7ca9'], light: '#dcccf7', haze: '#83729d',
+    hills: ['#8a78a0', '#6f6083'], soil: '#534662', turf: '#8a80b1', stripe: '#c8a6e4', fleck: '#7e6e9f',
+    landmark: crystalLandmark,
+  },
+  sunset: {
+    sky: ['#9a6890', '#f7b67f'], light: '#ffe4a8', haze: '#d58c8a',
+    hills: ['#c3848b', '#a26b81'], soil: '#725350', turf: '#c78966', stripe: '#efbb85', fleck: '#a3766a',
+    landmark: bridgeLandmark,
+  },
+  rainbow: {
+    sky: ['#848ac6', '#f7d5dc'], light: '#fff0bd', haze: '#b9b0de',
+    hills: ['#aea0ce', '#9189bd'], soil: '#625179', turf: '#9e90bb', stripe: '#f6cce6', fleck: '#8577a2',
+    landmark: palaceLandmark,
+  },
 };
+
+landscapes.training = landscapes.valley;
+
+function pearlLandmark(target, x, y) {
+  beachLandmark(target, x - 15, y);
+  ellipse('#b27794', x + 91, y + 17, 24, 12, target);
+  ellipse('#e5a6b0', x + 87, y + 8, 16, 17, target);
+  ellipse('#fff3d4', x + 93, y + 10, 8, 8, target);
+}
+
+function cloudLandmark(target, x, y) {
+  for (let i = 0; i < 3; i++) {
+    const stepY = y + i * 26 - 72;
+    ellipse('#f8ecff', x + i * 43 - 54, stepY, 49, 13, target);
+    ellipse('#fff7ee', x + i * 43 - 66, stepY - 7, 19, 12, target);
+  }
+}
+
+function crystalLandmark(target, x, y) {
+  for (const [offset, rise, color] of [[-58, 88, '#aa9bea'], [-17, 129, '#88c8e0'], [29, 79, '#cc8eca'], [63, 104, '#7ca6dc']]) {
+    const left = x + offset;
+    fillPath(target, color, [[left - 14, y + 35], [left - 13, y - rise + 24], [left, y - rise], [left + 17, y - rise + 20], [left + 13, y + 35]]);
+    fillPath(target, '#e6d4f6', [[left - 13, y - rise + 24], [left, y - rise], [left + 4, y - rise + 40], [left + 4, y + 33]]);
+  }
+}
+
+function bridgeLandmark(target, x, y) {
+  for (const dx of [-99, -34, 33, 98]) {
+    rounded('#8c5568', x + dx, y - 60, 10, 103, 3, target);
+    ellipse('#ffe1a3', x + dx + 5, y - 61, 7, 7, target);
+  }
+  rounded('#9f6173', x - 109, y - 14, 225, 13, 3, target);
+  rounded('#e1a389', x - 109, y - 14, 225, 4, 2, target);
+}
+
+function palaceLandmark(target, x, y) {
+  for (const [dx, rise, color] of [[-84, 77, '#bf98d3'], [-49, 108, '#d4abd8'], [-9, 142, '#e0b5dc'], [32, 105, '#d4abd8'], [70, 75, '#bf98d3']]) {
+    const top = y - rise;
+    rounded(color, x + dx, top, 33, rise + 42, 3, target);
+    fillPath(target, '#826aa4', [[x + dx - 3, top], [x + dx + 17, top - 28], [x + dx + 37, top]]);
+    rounded('#fff1c9', x + dx + 12, top + 15, 10, 19, 5, target);
+  }
+}
 
 function fillPath(target, color, points) {
   target.fillStyle = color;

@@ -1,14 +1,14 @@
 # Malene og Capybaraene
 
-Et norsk nettleserspill med seks capybaraer, et verdenskart og fem spillbare baner fra Capybaradalen til Vulkanøya.
+Et norsk nettleserspill med seks capybaraer, et verdenskart og ti spillbare baner og en egen øvingsbane.
 
 ## Spill lokalt
 
 Åpne `index.html` i en nettleser, eller kjør `python3 -m http.server 3000` i prosjektmappen og åpne `http://localhost:3000`.
 
-Velg capybara og trykk **Spill** eller **Øvingsmodus**. Trykk på banen eller bruk mellomrom for å hoppe. Hold inne for å hoppe igjen ved landing. Spillet passer best på iPad i liggende retning. I normalmodus starter du fra begynnelsen når du treffer en hindring. I øvingsmodus starter du fra sist passerte kontrollpunkt.
+Velg capybara og trykk **Spill** eller **Øvingsbanen**. Trykk på banen eller bruk mellomrom for å hoppe. Hold inne for å hoppe igjen ved landing. Spillet passer best på iPad i liggende retning. Ordinære baner starter fra begynnelsen når du treffer en hindring. Øvingsbanen har egne kontrollpunkter.
 
-Fullfør en bane i valgfri modus for å åpne neste. Ved målgang kan du gå videre med samme figur og spillmodus, spille banen igjen eller gå tilbake til kartet. Tre figurer er tilgjengelige fra start. Nå 50 prosent for Andungen, fullfør banen i valgfri modus for Prinsessa, og fullfør normalmodus for Regnbuen. Nettleseren lagrer fremgang, figurvalg og egne innstillinger for musikk og lydeffekter på enheten.
+Fullfør en ordinær bane for å åpne neste. Vulkanøya gir tilgang til Glimmerøyene, med fem nye baner. Etter målgang kan du gå videre med samme figur, spille banen igjen eller gå tilbake til kartet. Øvingsbanen gir ingen verdener eller figurer. Eldre registrert målgang beholder opplåsingene i den første verdenen og gir tilgang til Glimmerøyene hvis Vulkanøya var fullført. Tre figurer er tilgjengelige fra start. Nå 50 prosent for Andungen, fullfør banen i valgfri modus for Prinsessa, og fullfør normalmodus for Regnbuen. Nettleseren lagrer fremgang, figurvalg og egne innstillinger for musikk og lydeffekter på enheten.
 
 ## Publiser på GitHub Pages
 
@@ -26,7 +26,7 @@ En senere fase kan legge til spillerprofiler med kallenavn og kode, synkronisert
 
 ## Velkomst og bruksstatistikk
 
-Spillet lagrer spillerne på enheten. Velg navn i spillerlisten for å hente fremgang og figurvalg. En ny spiller kan velge å ta med gjestens fremgang. Spill som gjest er fortsatt tilgjengelig. Navnene brukes bare i nettleseren.
+Spillet lagrer spillerne på enheten. Velg navn i spillerlisten for å hente fremgang og figurvalg. En ny spiller kan velge å ta med gjestens fremgang. Spill som gjest er fortsatt tilgjengelig. **Slett spiller** fjerner valgt lokal spiller og fremgang etter bekreftelse. Navnene brukes bare i nettleseren.
 
 Når deling er på, sender spillet bare en tilfeldig nettleserkode, en øktkode og fremgang per bane til mottaket. **Bruksstatistikk** på startsiden forklarer hva som deles. Tidligere valg om å slå av deling blir respektert. Den separate, private spilleroversikten på ChatGPT Sites krever innlogging som eier.
 
