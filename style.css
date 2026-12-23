@@ -188,3 +188,14 @@ button.danger { background: #a43741; color: #fff6e7; border-color: #742b3e; }
 #next-modes button { padding: .33em .65em; }
 #mode-badge { min-width: 0; background: #d7edb6; }
 .map-node.completed::after { content: " ✓"; color: #226249; }
+
+#region-christmas:not([aria-pressed="true"]) { background: #e3f3e8; border-color: #a02048; }
+#christmas-finale { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+#christmas-greeting {
+  margin: 0 0 5%; padding: .12em .46em .2em; border-radius: 18px;
+  max-width: 90%; text-align: center; overflow-wrap: anywhere;
+  font-size: clamp(1.66rem, 7vw, 5.4rem); line-height: 1; color: #fff3ce;
+  background: #641d43e8; text-shadow: 0 3px #3e142e;
+}
+#christmas-finale > div { position: absolute; bottom: 5%; display: flex; gap: 8px; }
+#christmas-finale button { pointer-events: auto; font-size: clamp(.78rem, 2vw, 1rem); }

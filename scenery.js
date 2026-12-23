@@ -61,6 +61,11 @@ const landscapes = {
     hills: ['#bb8e76', '#886c80'], soil: '#51454b', turf: '#b27864', stripe: '#ffd6a3', fleck: '#907775',
     landmark: clockworkLandmark,
   },
+  christmas: {
+    sky: ['#252643', '#797aab'], light: '#fff0bc', haze: '#a8aec7',
+    hills: ['#a7bdcf', '#7d96ae'], soil: '#52708b', turf: '#ecf7fd', stripe: '#fff9f2', fleck: '#9cc4d6',
+    landmark: christmasLandmark,
+  },
   starlight: {
     sky: ['#252f57', '#716fa1'], light: '#f5e8c1', haze: '#766b9f',
     hills: ['#635f8f', '#4b4d78'], soil: '#373659', turf: '#8980bd', stripe: '#e8badf', fleck: '#6a669c',
@@ -296,5 +301,187 @@ function drawScenery(id, camera) {
     const x = i * 49 - (camera % 49);
     ellipse(landscape.fleck, x + 12, ground + 32 + (i % 3) * 18, 8, 3);
     ellipse(landscape.fleck, x + 29, ground + 51 + (i % 2) * 19, 3, 2);
+  }
+}
+
+const giftColors = [
+  ['#be2b59', '#ffe291'], ['#367d65', '#fff1ca'], ['#4a64a8', '#e7b8ef'], ['#c36338', '#ffecc0'],
+];
+
+function present(target, x, y, w, h, palette) {
+  const [paper, ribbon] = giftColors[palette];
+  rounded(paper, x, y, w, h, Math.min(5, h / 4), target);
+  rounded(ribbon, x + w * .44, y, w * .12, h, 1, target);
+  rounded(ribbon, x, y + h * .27, w, h * .12, 1, target);
+  ellipse(ribbon, x + w * .43, y - h * .045, w * .075, h * .075, target);
+  ellipse(ribbon, x + w * .57, y - h * .045, w * .075, h * .075, target);
+}
+
+function drawSantaHat(target, x, y) {
+  fillPath(target, '#bb2754', [[x - 15, y], [x - 5, y - 20], [x + 6, y - 27], [x + 22, y - 15], [x + 15, y]]);
+  rounded('#fff5e5', x - 17, y - 4, 34, 7, 3.5, target);
+  ellipse('#fff5e5', x + 22, y - 14, 5, 5, target);
+}
+
+function christmasTree(target, x, y, scale) {
+  target.save();
+  target.translate(x, y);
+  target.scale(scale, scale);
+  rounded('#72515b', -7, -25, 14, 31, 2, target);
+  for (const [tip, spread] of [[-79, 35], [-102, 27], [-127, 20]]) {
+    fillPath(target, '#1d665d', [[0, tip], [-spread, tip + 64], [spread, tip + 64]]);
+    fillPath(target, '#71ae9b', [[0, tip], [5, tip + 24], [-spread * .62, tip + 43]]);
+  }
+  for (const [dx, dy, palette] of [[9, -86, 2], [-11, -65, 0], [9, -43, 1], [-20, -29, 3], [22, -26, 0]]) {
+    ellipse(giftColors[palette][1], dx, dy, 4, 4, target);
+  }
+  fillPath(target, '#ffd778', [[0, -142], [4, -133], [13, -131], [6, -125], [8, -116],
+    [0, -121], [-8, -116], [-6, -125], [-13, -131], [-4, -133]]);
+  target.restore();
+}
+
+function christmasLandmark(target, x, y) {
+  rounded('#75455f', x - 49, y - 55, 104, 54, 4, target);
+  fillPath(target, '#f8f3e9', [[x - 64, y - 54], [x - 5, y - 104], [x + 66, y - 54]]);
+  rounded('#ffd286', x - 27, y - 38, 18, 20, 3, target);
+  rounded('#ffe6a4', x + 9, y - 38, 18, 20, 3, target);
+  christmasTree(target, x + 72, y + 11, .92);
+  present(target, x - 68, y - 17, 24, 20, 0);
+}
+
+function drawSanta(target, x, y, scale = 1) {
+  target.save();
+  target.translate(x, y);
+  target.scale(scale, scale);
+  rounded('#ac2450', -19, -46, 39, 43, 13, target);
+  rounded('#50354a', -17, -17, 34, 7, 3, target);
+  rounded('#ffce76', -4, -18, 9, 8, 2, target);
+  ellipse('#f9c396', 1, -53, 15, 14, target);
+  ellipse('#fff8ec', 3, -47, 14, 9, target);
+  ellipse('#48313b', 7, -56, 2, 2, target);
+  ellipse('#efac87', 13, -51, 4, 3, target);
+  drawSantaHat(target, 0, -64);
+  target.restore();
+}
+
+function drawReindeer(x, y, scale, phase = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  for (const [index, dx] of [-17, 8, -7, 17].entries()) {
+    const step = Math.sin(phase + index % 2 * Math.PI) * 8;
+    shape('#6c4948', [[dx - 4, -19], [dx + 4, -19], [dx + step, 3], [dx + step - 5, 3]]);
+  }
+  ellipse('#936050', 0, -23, 26, 13);
+  ellipse('#ad7459', 18, -36, 11, 17);
+  ellipse('#ad7459', 28, -48, 15, 10);
+  ellipse('#e34861', 40, -46, 5, 5);
+  ellipse('#342735', 29, -50, 2, 2);
+  ctx.strokeStyle = '#675067';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(24, -54);
+  ctx.lineTo(20, -70);
+  ctx.lineTo(13, -76);
+  ctx.moveTo(21, -68);
+  ctx.lineTo(28, -77);
+  ctx.stroke();
+  rounded('#c22c56', 10, -34, 20, 5, 2);
+  ellipse('#ffdd82', 20, -29, 4, 4);
+  ctx.restore();
+}
+
+function drawSleighFront(x, y) {
+  shape('#a6214d', [[x - 43, y - 24], [x - 26, y - 15], [x + 58, y - 15],
+    [x + 84, y - 32], [x + 73, y - 9], [x + 62, y - 4], [x - 33, y - 4]]);
+  rounded('#ffd274', x - 37, y - 6, 107, 4, 2);
+  rounded('#fbe7a3', x - 45, y + 1, 124, 4, 2);
+}
+
+function drawSantaSleigh(x, y, moving = true) {
+  present(ctx, x - 42, y - 29, 24, 22, 1);
+  drawSanta(ctx, x + 50, y - 5, .9);
+  const stride = moving ? runner.x / 12 : 0;
+  ctx.strokeStyle = '#f5d183';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x + 59, y - 31);
+  ctx.quadraticCurveTo(x + 101, y - 10, x + 155, y - 32);
+  ctx.stroke();
+  drawReindeer(x + 116, y, .76, stride);
+  drawReindeer(x + 164, y + 4, .83, stride + 1.3);
+}
+
+function drawChristmasCourse(camera) {
+  const motion = reducedMotion.matches ? 0 : elapsed;
+  for (let i = 0; i < 58; i++) {
+    const x = (i * 181.7 + motion * (5 + i % 4) % width) % width;
+    const y = (i * 47.1 + motion * (19 + i % 9)) % ground;
+    const size = 1 + i % 3;
+    ellipse('#ffffffb8', x, y, size, size);
+  }
+  if (activeWorldId === 'christmas-sleigh' || world.christmasFinale) {
+    ctx.strokeStyle = '#77e4c67d';
+    ctx.lineWidth = 17;
+    ctx.beginPath();
+    ctx.moveTo(-28, 189);
+    ctx.bezierCurveTo(331, 55, 503, 223, width + 25, 102);
+    ctx.stroke();
+  }
+  for (const [x, size] of world.gaps) {
+    const left = x - camera;
+    if (left + size < 0 || left > width) continue;
+    ctx.fillStyle = '#293951';
+    ctx.fillRect(left, ground, size, height - ground);
+    ctx.fillStyle = '#8abfd6';
+    ctx.fillRect(left + 4, ground + 50, size - 8, 5);
+    ctx.fillRect(left + 8, ground + 74, size - 16, 2);
+  }
+  for (const [start] of world.sleighs) {
+    const x = start - camera;
+    if (x < -210 || x > width + 100) continue;
+    rounded('#f1c677', x - 58, ground - 53, 5, 53, 2);
+    rounded('#73304e', x - 70, ground - 70, 95, 27, 7);
+    ctx.font = '800 13px system-ui';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#fff3d1';
+    ctx.fillText('Sledeplass', x - 61, ground - 52);
+    if (runner.x < start) {
+      drawSantaSleigh(x, ground - 93, false);
+      drawSleighFront(x, ground - 93);
+    }
+  }
+  const section = Math.floor(camera / 685);
+  for (let i = section; i <= section + 2; i++) {
+    const x = i * 685 + 150 - camera;
+    const y = 319;
+    christmasTree(ctx, x - 64, y + 8, .66);
+    if (i % 2 === 0) drawSanta(ctx, x, y, .67);
+    else drawReindeer(x, y, .72);
+    present(ctx, x + 33, y - 19, 25, 23, Math.abs(i) % giftColors.length);
+  }
+}
+
+function makePresentRain() {
+  return Array.from({length: 54}, (_, index) => ({
+    x: 23 + (index * 131) % (width - 46),
+    delay: index * .092,
+    speed: 135 + (index * 43) % 198,
+    size: 18 + index % 7 * 3,
+    palette: index % giftColors.length,
+  }));
+}
+
+function drawPresentRain(seconds) {
+  for (const [index, gift] of presentRain.entries()) {
+    const fallTime = seconds - gift.delay;
+    if (fallTime < 0 && !reducedMotion.matches) continue;
+    const y = reducedMotion.matches ? 55 + (index * 87) % 381 : -50 + fallTime * gift.speed;
+    if (y > height + 70) continue;
+    ctx.save();
+    ctx.translate(gift.x, y);
+    ctx.rotate(reducedMotion.matches ? index * .3 : index * .7 + fallTime * (index % 2 ? .9 : -.9));
+    present(ctx, -gift.size / 2, -gift.size / 2, gift.size, gift.size, gift.palette);
+    ctx.restore();
   }
 }

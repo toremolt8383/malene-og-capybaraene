@@ -2,12 +2,12 @@
 
 const scope = new URL(self.registration.scope);
 const prefix = 'capybara-' + scope.pathname + '-';
-const cacheName = prefix + 'banedesign-1';
+const cacheName = prefix + 'juleverden-1';
 const pages = [
   './', './index.html', './manifest.webmanifest',
-  './style.css?v=banedesign', './install.js?v=hjemskjerm',
-  './worlds.js?v=banedesign', './usage.js?v=bruksinfo', './game.js?v=banedesign',
-  './scenery.js?v=actionverdener', './welcome.js?v=glimmeroyene', './lobby.js?v=banedesign',
+  './style.css?v=juleverden', './install.js?v=hjemskjerm',
+  './worlds.js?v=juleverden', './usage.js?v=bruksinfo', './game.js?v=juleverden',
+  './scenery.js?v=juleverden', './welcome.js?v=glimmeroyene', './lobby.js?v=juleverden',
   './icons/capybara-180.png', './icons/capybara-192.png', './icons/capybara-512.png',
 ];
 const knownFiles = new Set(pages.map(page => new URL(page, scope).href));

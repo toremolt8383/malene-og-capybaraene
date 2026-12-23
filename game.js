@@ -11,7 +11,7 @@ const jumpSpeed = 495;
 const step = 1 / 120;
 const easyPace = .85;
 const ui = Object.fromEntries(
-  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'ring-stars', 'coin-count', 'mode-badge', 'panel', 'message', 'next-prompt', 'next-modes', 'next-world', 'next-easy', 'again', 'return-map', 'notice']
+  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'ring-stars', 'coin-count', 'mode-badge', 'panel', 'message', 'next-prompt', 'next-modes', 'next-world', 'next-easy', 'again', 'return-map', 'notice', 'christmas-finale', 'christmas-greeting', 'christmas-map', 'christmas-again']
     .map(id => [id, document.getElementById(id)])
 );
 
@@ -21,6 +21,8 @@ let nextWorld = null;
 const reachedRings = new Set();
 let ringFlash;
 let confetti = [];
+let presentRain = [];
+let christmasFinishedAt = 0;
 let mode = 'normal';
 let runner;
 let checkpoint;
@@ -87,6 +89,7 @@ function start(selectedMode, selectedId = activeWorldId) {
   clearInput();
   resetRunner();
   ui.panel.hidden = true;
+  ui['christmas-finale'].hidden = true;
   ui.jump.hidden = false;
   ui.hud.hidden = false;
   updateRingStars();
@@ -94,6 +97,10 @@ function start(selectedMode, selectedId = activeWorldId) {
   ui['mode-badge'].hidden = mode !== 'easy';
   ui.jump.focus({ preventScroll: true });
   if (practice) notice(world.cues[0][1], 3);
+  else if (world.theme === 'christmas') {
+    notice(world.sleighs.length ? 'Nissen plukker deg opp på sledeholdeplassen!' :
+      'Hopp over pakker og sukkertøystenger.', 3);
+  }
   else if (world.coins) notice('Rosa ballonger gir kontrollpunkter. Løp over gule fjærer for å sprette.', 3.5);
   else if (world.balloons) notice('Hopp på ballongene for stjerner og kontrollpunkter.', 2.7);
   else notice('Hopp gjennom en gullring for å aktivere et kontrollpunkt.', 2.7);
@@ -104,12 +111,21 @@ function showMenu(won = false) {
   state = won ? 'won' : 'menu';
   clearInput();
   ui.jump.hidden = true;
-  ui.panel.hidden = false;
-  ui.hud.hidden = !won;
+  const christmasFinale = won && world.christmasFinale;
+  ui.panel.hidden = !won || christmasFinale;
+  ui['christmas-finale'].hidden = !christmasFinale;
+  ui.hud.hidden = !won || christmasFinale;
   ui.notice.textContent = '';
   updateProgress();
   flushUsage(true);
-  if (won) {
+  if (christmasFinale) {
+    christmasFinishedAt = elapsed;
+    const playerName = getLocalPlayer(saved).name;
+    ui['christmas-greeting'].textContent = playerName ? 'God jul, ' + playerName + '!' : 'God jul!';
+    presentRain = makePresentRain();
+    ui['christmas-map'].focus({ preventScroll: true });
+    soundEffect('christmas');
+  } else if (won) {
     if (world.coins) recordActionFinish(activeWorldId, mode, attempts);
     const region = mapRegions.find(({from}) => from === activeWorldId);
     const finalWorld = activeWorldId === 'supernova';
@@ -163,6 +179,23 @@ function simulate(dt) {
   const pace = zone ? zone[2] : 1;
   const motionStep = mode === 'easy' ? dt * easyPace : dt;
   const nextX = previousX + world.speed * pace * motionStep;
+  const ride = world.sleighs?.find(([start, end]) => previousX < end && nextX >= start);
+  if (ride) {
+    const [start, end, rise] = ride;
+    if (previousX < start) {
+      notice('Nissen tar styringen!', 1.1);
+      soundEffect('sleigh');
+    }
+    const progress = Math.min(1, (nextX - start) / (end - start));
+    runner.x = nextX;
+    runner.y = ground - rise * Math.sin(progress * Math.PI) ** 2;
+    runner.vy = 0;
+    runner.grounded = true;
+    runner.angle = 0;
+    jumpBuffer = 0;
+    updateProgress();
+    return;
+  }
   const launch = world.launches?.find(([x, rise, , type]) => previousX < x && nextX >= x &&
     (type === 'pad' ? runner.grounded && runner.y === ground :
       !runner.grounded && Math.abs(runner.y - 22 - (ground - rise)) <= 32));
@@ -476,7 +509,7 @@ function rounded(color, x, y, w, h, radius, target = ctx) {
   target.fill();
 }
 
-function capybara(x, foot, angle, stride, scale = 1, figure = selectedCharacter(), target = ctx) {
+function capybara(x, foot, angle, stride, scale = 1, figure = selectedCharacter(), target = ctx, festive = false) {
   const oval = (...args) => ellipse(...args, target);
   const rect = (...args) => rounded(...args, target);
   target.save();
@@ -498,7 +531,10 @@ function capybara(x, foot, angle, stride, scale = 1, figure = selectedCharacter(
   oval('#352921', 25, -13, 2.5, 3.5);
   oval('#f1bb85', 26, 1, 8, 6);
   oval('#51362a', 32, -2, 3.4, 3);
-  if (figure.id === 'cool') {
+  if (festive) {
+    for (const [x, y] of [[26, 7], [20, 10], [27, 15], [34, 9]]) oval('#fff8e9', x, y, 6, 7);
+    drawSantaHat(target, 12, -28);
+  } else if (figure.id === 'cool') {
     rect('#213240', 16, -17, 18, 8, 2);
   } else {
     target.font = '19px system-ui';
@@ -509,7 +545,7 @@ function capybara(x, foot, angle, stride, scale = 1, figure = selectedCharacter(
 }
 
 function drawActionTerrain(camera) {
-  if (!world.gaps) return;
+  if (!world.zones) return;
   const water = world.theme === 'rapids';
   for (const [x, size] of world.gaps) {
     const left = x - camera;
@@ -624,6 +660,10 @@ function drawLevel(camera) {
   for (const [x, size, rise] of world.blocks) {
     const left = x - camera;
     if (left + size < 0 || left > width) continue;
+    if (world.theme === 'christmas') {
+      present(ctx, left, ground - rise, size, rise, Math.floor(x / 70) % giftColors.length);
+      continue;
+    }
     rounded('#214f48', left, ground - rise, size, rise, 3);
     rounded('#3c8d76', left + 3, ground - rise + 3, size - 6, rise - 6, 3);
     rounded('#edf5ba', left + 3, ground - rise + 3, size - 6, 6, 2);
@@ -634,6 +674,15 @@ function drawLevel(camera) {
   for (const [x, size] of world.spikes) {
     const left = x - camera;
     if (left + size < 0 || left > width) continue;
+    if (world.theme === 'christmas') {
+      const tip = left + size / 2;
+      shape('#a91e46', [[left, ground], [tip, ground - 36], [left + size, ground]]);
+      for (const y of [ground - 22, ground - 9]) {
+        const half = size * (y - ground + 36) / 72;
+        shape('#fff2e6', [[tip - half, y], [tip + half, y - 3], [tip + half + 2, y + 2], [tip - half - 2, y + 5]]);
+      }
+      continue;
+    }
     shape('#733c49', [[left, ground], [left + size / 2, ground - 36], [left + size, ground]]);
     shape('#fa9b79', [[left + 7, ground - 4], [left + size / 2, ground - 28], [left + size * .67, ground - 4]]);
   }
@@ -654,11 +703,18 @@ function draw() {
   const camera = runner.x - viewPlayerX;
   drawScenery(world.theme || activeWorldId, camera);
   drawActionTerrain(camera);
+  if (world.theme === 'christmas') drawChristmasCourse(camera);
   drawSlides(camera);
   drawLevel(camera);
   drawRings(camera);
   if (state !== 'retry') {
-    capybara(viewPlayerX, runner.y, runner.angle, runner.grounded ? runner.x / 12 : 0);
+    const riding = world.sleighs?.some(([start, end]) => runner.x >= start && runner.x < end);
+    if (riding) drawSantaSleigh(viewPlayerX, runner.y);
+    capybara(viewPlayerX, runner.y - (riding ? 21 : 0), runner.angle,
+      runner.grounded && !riding ? runner.x / 12 : 0, riding ? .88 : 1, selectedCharacter(), ctx,
+      world.theme === 'christmas');
+    if (riding) drawSleighFront(viewPlayerX, runner.y);
+
   } else {
     for (let i = 0; i < 7; i++) {
       const offset = (0.65 - (noticeUntil - elapsed)) * 86;
@@ -667,7 +723,10 @@ function draw() {
         runner.y - 17 + Math.sin(angle) * offset, 4, 4);
     }
   }
-  if (state === 'won') drawConfetti();
+  if (state === 'won') {
+    if (world.christmasFinale) drawPresentRain(elapsed - christmasFinishedAt);
+    else drawConfetti();
+  }
 }
 
 function frame(timestamp) {
@@ -693,6 +752,8 @@ for (const [id, nextMode] of [['next-easy', 'easy'], ['next-world', 'normal']]) 
   });
 }
 ui.again.addEventListener('click', () => start(mode));
+ui['christmas-again'].addEventListener('click', () => start(mode));
+ui['christmas-map'].addEventListener('click', () => showMenu());
 ui['return-map'].addEventListener('click', () => showMenu());
 ui.menu.addEventListener('click', () => showMenu());
 // Safari can extend a selection from the sound button across the canvas.

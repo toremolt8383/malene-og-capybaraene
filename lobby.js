@@ -363,19 +363,39 @@ function tone(channel, pitch, time, duration, volume, type = 'sine') {
 
 const melody = [72, 76, 79, 76, 74, 77, 81, 77, 76, 79, 84, 79, 74, 77, 79, 67];
 const bass = [48, 50, 52, 55];
+// Jingle Bells, played with a soft bell tone and a simple bass.
+const christmasMelody = [
+  76, 76, 76, 0, 76, 76, 76, 0, 76, 79, 72, 74, 76, 0, 0, 0,
+  77, 77, 77, 77, 77, 76, 76, 76, 76, 74, 74, 76, 74, 0, 79, 0,
+  76, 76, 76, 0, 76, 76, 76, 0, 76, 79, 72, 74, 76, 0, 0, 0,
+  77, 77, 77, 77, 77, 76, 76, 76, 79, 79, 77, 74, 72, 0, 0, 0,
+];
+const christmasBass = [48, 48, 48, 48, 53, 48, 50, 55, 48, 48, 48, 48, 53, 48, 55, 48];
+let lastMusicWasChristmas = false;
+
 function updateMusic() {
   if (!soundPreferences.music || audio?.state !== 'running' || document.hidden || state !== 'running') return;
+  const christmas = world.theme === 'christmas';
+  if (christmas !== lastMusicWasChristmas) {
+    noteIndex = 0;
+    lastMusicWasChristmas = christmas;
+  }
   if (audio.currentTime < melodyTime) return;
+  const notes = christmas ? christmasMelody : melody;
+  const lowNotes = christmas ? christmasBass : bass;
   melodyTime = audio.currentTime + .015;
-  tone('music', melody[noteIndex], melodyTime, .19, .033, 'triangle');
-  if (noteIndex % 4 === 0) tone('music', bass[noteIndex / 4], melodyTime, .49, .055);
-  noteIndex = (noteIndex + 1) % melody.length;
-  melodyTime += .22;
+  if (notes[noteIndex]) tone('music', notes[noteIndex], melodyTime, christmas ? .29 : .19, .033, 'triangle');
+  if (noteIndex % 4 === 0) tone('music', lowNotes[noteIndex / 4], melodyTime, .49, .055);
+  noteIndex = (noteIndex + 1) % notes.length;
+  melodyTime += christmas ? .245 : .22;
 }
 
 function soundEffect(effect) {
   if (!soundPreferences.effects || audio?.state !== 'running') return;
-  const notes = { balloon: [96, 72], ring: [79, 88], jump: [81], crash: [46], checkpoint: [76, 81], win: [72, 76, 79, 84] };
+  const notes = {
+    balloon: [96, 72], ring: [79, 88], jump: [81], crash: [46], checkpoint: [76, 81],
+    win: [72, 76, 79, 84], christmas: [84, 84, 84, 88, 91, 96], sleigh: [88, 91],
+  };
   notes[effect].forEach((pitch, index) => tone('effects', pitch, audio.currentTime + index * .105, .14, .06));
 }
 

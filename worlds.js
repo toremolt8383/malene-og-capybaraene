@@ -438,6 +438,40 @@ for (const region of actionWorlds) {
   }
 }
 
+// The sleigh carries the player over the long gaps. Everything before and
+// after each ride uses the same jumps and checkpoints as the regular courses.
+const christmasCourses = [
+  {id: 'christmas-village', name: 'Nisselandsbyen', icon: '🎅', speed: 320, length: 4400,
+    blocks: [[370, 78, 35], [780, 84, 59], [1590, 134, 43], [1880, 82, 47], [2890, 105, 38], [3960, 80, 51]],
+    spikes: [[570, 34], [1370, 34], [2510, 30], [2550, 30], [3690, 34], [4180, 32]],
+    gaps: [[2700, 86], [3090, 116], [3490, 108]], sleighs: []},
+  {id: 'christmas-workshop', name: 'Pakkeverkstedet', icon: '🎁', speed: 328, length: 4800,
+    blocks: [[340, 123, 39], [502, 102, 64], [645, 130, 86], [1535, 88, 34], [1690, 107, 63],
+      [3050, 118, 40], [3210, 117, 66], [3950, 108, 55], [4470, 92, 31]],
+    spikes: [[996, 32], [1370, 32], [1940, 28], [1980, 28], [2800, 32], [4200, 32], [4240, 32]],
+    gaps: [[2140, 101], [2560, 106], [3760, 104]], slides: [[775, 122, 86]], sleighs: []},
+  {id: 'christmas-reindeer', name: 'Reinsdyrskogen', icon: '🦌', speed: 335, length: 5000,
+    blocks: [[540, 90, 38], [1500, 92, 46], [3175, 115, 57], [4070, 91, 43], [4570, 84, 45]],
+    spikes: [[296, 32], [875, 31], [910, 31], [2315, 32], [2940, 32], [3500, 34], [4330, 31]],
+    gaps: [[650, 92], [1780, 385], [2680, 112], [3940, 98], [4750, 105]],
+    sleighs: [[1670, 2260, 128]]},
+  {id: 'christmas-sleigh', name: 'Sledetur i nordlyset', icon: '🛷', speed: 341, length: 5400,
+    blocks: [[305, 96, 37], [844, 96, 51], [1590, 83, 45], [2630, 91, 42], [3580, 93, 51], [4730, 104, 40]],
+    spikes: [[505, 32], [1120, 32], [1830, 32], [1867, 32], [2460, 32], [3355, 32], [3865, 31], [3903, 31], [4975, 34]],
+    gaps: [[590, 96], [2140, 230], [2900, 320], [4360, 199]],
+    sleighs: [[2010, 2410, 117], [2770, 3310, 148], [4210, 4670, 133]]},
+  {id: 'christmas-eve', name: 'Den store julekvelden', icon: '🎄', speed: 347, length: 5600, christmasFinale: true,
+    blocks: [[290, 95, 43], [441, 104, 62], [594, 84, 88], [1550, 109, 52], [2680, 92, 55],
+      [3120, 88, 38], [3360, 125, 54], [4420, 90, 49], [4700, 85, 49]],
+    spikes: [[980, 29], [1016, 29], [1790, 32], [2550, 34], [2990, 30], [3650, 32], [4885, 29], [4921, 29]],
+    gaps: [[1170, 106], [1990, 420], [3845, 100], [5180, 260]],
+    slides: [[678, 202, 88]], sleighs: [[1880, 2490, 149], [5060, 5520, 113]]},
+];
+
+for (const course of christmasCourses) {
+  worlds[course.id] = {...course, theme: 'christmas'};
+}
+
 // Reserve space for the jump and a safe ground landing. Keep stairs and grouped
 // spikes together so removing one obstacle cannot leave an unreachable step.
 function obstaclesOutsideCheckpoints(obstacles, rings, groupGap) {
@@ -477,6 +511,7 @@ const mapNodes = [
 
 const mapRegions = [
   { id: 'original', name: 'Første verden', first: 'valley' },
+  { id: 'christmas', name: '🎄 Juleverden', first: christmasCourses[0].id },
   { id: 'islands', name: 'Glimmerøyene', first: 'pearl', from: 'volcano' },
   ...actionWorlds.map(region => ({id: region.id, name: region.name, first: region.courses[0][0], from: region.from})),
 ];
@@ -490,6 +525,14 @@ for (const region of actionWorlds) {
       from: index === 0 ? region.from : region.courses[index - 1][0],
     });
   }
+}
+
+for (const [index, course] of christmasCourses.entries()) {
+  const [x, y] = actionMapPositions[index];
+  mapNodes.push({
+    id: course.id, name: course.name, x, y, region: 'christmas', icon: course.icon,
+    difficulty: 'Middels', from: christmasCourses[index - 1]?.id,
+  });
 }
 
 const characters = [
