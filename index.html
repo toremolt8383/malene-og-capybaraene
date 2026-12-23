@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14564c">
+  <title>Malene og Capybaraene</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="worlds.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">Malene og Capybaraene</div>
+      <span class="world">🌿 Capybaradalen</span>
+    </header>
+    <section class="stage" aria-label="Capybaradalen">
+      <canvas id="valley" width="960" height="480" aria-hidden="true"></canvas>
+      <button id="jump" aria-label="Hopp" hidden></button>
+      <div id="hud" hidden>
+        <button id="menu" aria-label="Tilbake til meny">← Meny</button>
+        <progress id="progress" aria-label="Fremgang i banen" max="100" value="0"></progress>
+        <span id="percent">0 %</span>
+      </div>
+      <div id="panel" class="panel">
+        <div class="card">
+          <p class="eyebrow" id="eyebrow">CAPYBARADALEN</p>
+          <h1 id="title">Malene og<br>Capybaraene</h1>
+          <p id="message">Hopp over pigger og land på blokkene.</p>
+          <button id="play" class="primary">Spill</button>
+          <button id="practice">Øvingsmodus</button>
+        </div>
+      </div>
+      <div id="notice" role="status"></div>
+    </section>
+    <footer>
+      <span>Trykk på banen eller bruk <kbd>Mellomrom</kbd> for å hoppe.</span>
+      <span class="rotate">Prøv liggende skjerm for større bane.</span>
+    </footer>
+  </main>
+</body>
+</html>
