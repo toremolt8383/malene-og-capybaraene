@@ -128,9 +128,13 @@ header { flex-wrap: wrap; }
 #welcome-dialog::backdrop { background: #153c3680; }
 #welcome-dialog h2 { font-size: clamp(1.3rem, 5vw, 2rem); line-height: 1.15; margin: 0 0 1.15rem; }
 #welcome-dialog label { display: block; font-weight: 700; }
-#welcome-dialog input {
+#welcome-dialog input:not([type="checkbox"]) {
   display: block; width: 100%; font: inherit; padding: .55rem .7rem;
   margin: .35rem 0 .85rem; border: 2px solid #52786c; border-radius: 8px;
 }
 .welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 #change-name { font-size: .85rem; padding: .25rem .55rem; }
+
+.player-picker { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; font-size: .9rem; }
+.player-picker select { font: inherit; padding: .25rem; max-width: 12rem; border: 1px solid #52786c; border-radius: 7px; background: #fff8df; color: inherit; }
+#copy-player-progress-label { margin-bottom: .85rem; }

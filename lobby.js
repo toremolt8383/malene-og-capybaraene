@@ -8,11 +8,17 @@ try {
 } catch {
   // The game also works when browser storage is unavailable.
 }
-const progressRecords = new Map(Object.entries(saved.records || {}).map(([id, record]) => [
-  id, { best: Math.max(0, Math.min(100, Number(record?.best) || 0)), normal: record?.normal === true },
-]));
+const progressRecords = new Map();
+function restoreLocalProgress(records) {
+  progressRecords.clear();
+  for (const [id, record] of Object.entries(records || {})) {
+    progressRecords.set(id, {best: Math.max(0, Math.min(100, Number(record?.best) || 0)), normal: record?.normal === true});
+  }
+}
+const initialPlayer = getLocalPlayer(saved);
+restoreLocalProgress(initialPlayer.records);
 const emptyRecord = { best: 0, normal: false };
-let characterId = saved.characterId;
+let characterId = initialPlayer.characterId;
 const soundPreferences = {
   music: saved.musicOn ?? (saved.soundOn !== false),
   effects: saved.effectsOn ?? (saved.soundOn !== false),
@@ -26,14 +32,23 @@ let melodyTime = 0;
 let noteIndex = 0;
 
 function saveGame() {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify({
-      characterId, records: Object.fromEntries(progressRecords),
-      musicOn: soundPreferences.music, effectsOn: soundPreferences.effects,
-    }));
-  } catch {
-    // Keep the current session playable without persistent storage.
+  const records = Object.fromEntries(progressRecords);
+  if (!saveNamedPlayerProgress(records, characterId)) {
+    saved.records = records;
+    saved.characterId = characterId;
   }
+  saved.musicOn = soundPreferences.music;
+  saved.effectsOn = soundPreferences.effects;
+  try { localStorage.setItem(storageKey, JSON.stringify(saved)); }
+  catch { /* A browser can deny local storage. */ }
+}
+
+function applyLocalPlayer(player) {
+  restoreLocalProgress(player.records);
+  characterId = player.characterId;
+  activeWorldId = 'valley';
+  renderCharacters();
+  selectWorld(activeWorldId);
 }
 
 function available(character) {

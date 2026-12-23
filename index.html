@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#14564c">
   <title>Malene og Capybaraene</title>
-  <link rel="stylesheet" href="style.css?v=velkommen">
+  <link rel="stylesheet" href="style.css?v=spillerliste">
   <script src="worlds.js?v=5-baner" defer></script>
   <script src="usage.js?v=spillokter" defer></script>
   <script src="game.js?v=spillokter" defer></script>
   <script src="scenery.js?v=landskap" defer></script>
-  <script src="lobby.js?v=landskap" defer></script>
-  <script src="welcome.js?v=velkommen" defer></script>
+  <script src="welcome.js?v=spillerliste" defer></script>
+  <script src="lobby.js?v=spillerliste" defer></script>
 </head>
 <body>
   <main>
@@ -27,6 +27,7 @@
         <h2 id="welcome-question">Hei, velkommen til Malene’s Cabybara-verden. Hva heter du?</h2>
         <label for="player-name">Fornavn eller kallenavn</label>
         <input id="player-name" maxlength="24" autocomplete="off" autofocus>
+        <label id="copy-player-progress-label" hidden><input id="copy-player-progress" type="checkbox"> Ta med gjestens fremgang</label>
         <div class="welcome-actions">
           <button type="submit" class="primary">Fortsett</button>
           <button id="skip-name" type="button">Spill uten navn</button>
@@ -39,7 +40,11 @@
         <div>
           <h1 id="welcome-title">Velkommen!</h1>
           <p>Velg en capybara og bli med til dalen.</p>
-          <button id="change-name" type="button">Endre navn</button>
+          <div class="player-picker">
+            <label for="local-player">Spiller</label>
+            <select id="local-player"></select>
+            <button id="change-name" type="button">Ny spiller</button>
+          </div>
         </div>
       </section>
       <div class="lobby-grid">

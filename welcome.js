@@ -1,45 +1,114 @@
 'use strict';
 
-const playerNameKey = 'malene-local-player-name';
+const localPlayersKey = 'malene-local-players';
+const legacyPlayerNameKey = 'malene-local-player-name';
 const welcomeDialog = document.getElementById('welcome-dialog');
 const playerNameInput = document.getElementById('player-name');
 const welcomeTitle = document.getElementById('welcome-title');
-const changeNameButton = document.getElementById('change-name');
-let playerName = null;
+const localPlayerSelect = document.getElementById('local-player');
+const copyProgressLabel = document.getElementById('copy-player-progress-label');
+const copyProgressControl = document.getElementById('copy-player-progress');
+let localPlayers = [];
+let currentPlayerId = null;
 
-try { playerName = localStorage.getItem(playerNameKey); }
-catch { /* Play can continue without saved preferences. */ }
+try {
+  const stored = JSON.parse(localStorage.getItem(localPlayersKey));
+  if (Array.isArray(stored?.players)) {
+    localPlayers = stored.players;
+    currentPlayerId = stored.active === '' || localPlayers.some(player => player.id === stored.active)
+      ? stored.active : null;
+  }
+} catch { /* Play can continue without saved preferences. */ }
 
-function updateGreeting() {
-  welcomeTitle.textContent = playerName ? 'Hei, ' + playerName + '!' : 'Velkommen!';
-  changeNameButton.textContent = playerName ? 'Endre navn' : 'Skriv inn navn';
+function newLocalPlayer(name, progress = {}) {
+  const id = String(1 + Math.max(0, ...localPlayers.map(player => Number(player.id) || 0)));
+  const player = {id, name, records: progress.records || {}, characterId: progress.characterId};
+  localPlayers.push(player);
+  return player;
 }
 
-function confirmPlayerName(name) {
-  playerName = name.trim();
-  try { localStorage.setItem(playerNameKey, playerName); }
-  catch { /* Keep the name for the current visit. */ }
-  updateGreeting();
+function getLocalPlayer(guestData) {
+  if (currentPlayerId === null) {
+    try {
+      const previousName = localStorage.getItem(legacyPlayerNameKey);
+      if (previousName !== null) {
+        currentPlayerId = previousName ? newLocalPlayer(previousName, guestData).id : '';
+        storeLocalPlayers();
+      }
+    } catch { /* The name dialog is still available. */ }
+  }
+  return localPlayers.find(player => player.id === currentPlayerId) || guestData;
+}
+
+function storeLocalPlayers() {
+  try { localStorage.setItem(localPlayersKey, JSON.stringify({players:localPlayers, active:currentPlayerId})); }
+  catch { /* Keep profiles for this visit if storage is unavailable. */ }
+}
+
+function saveNamedPlayerProgress(records, characterId) {
+  const player = localPlayers.find(entry => entry.id === currentPlayerId);
+  if (!player) return false;
+  player.records = records;
+  player.characterId = characterId;
+  storeLocalPlayers();
+  return true;
+}
+
+function updatePlayerPicker() {
+  const player = localPlayers.find(entry => entry.id === currentPlayerId);
+  welcomeTitle.textContent = player ? 'Hei, ' + player.name + '!' : 'Velkommen!';
+  localPlayerSelect.replaceChildren(new Option('Gjest', ''), ...localPlayers.map(entry => new Option(entry.name, entry.id)));
+  localPlayerSelect.value = currentPlayerId || '';
+}
+
+function chooseLocalPlayer(id) {
+  saveGame();
+  currentPlayerId = id;
+  storeLocalPlayers();
+  applyLocalPlayer(getLocalPlayer(saved));
+  updatePlayerPicker();
+}
+
+function confirmPlayerName() {
+  const name = playerNameInput.value.trim();
+  if (!name) {
+    playerNameInput.value = '';
+    playerNameInput.reportValidity();
+    return;
+  }
+  const existing = localPlayers.find(entry => entry.name.toLocaleLowerCase('nb-NO') === name.toLocaleLowerCase('nb-NO'));
+  const player = existing || newLocalPlayer(name, (!copyProgressLabel.hidden && copyProgressControl.checked) ? saved : {});
+  chooseLocalPlayer(player.id);
   welcomeDialog.close();
 }
 
 function askPlayerName() {
-  playerNameInput.value = playerName || '';
+  playerNameInput.value = '';
+  copyProgressLabel.hidden = !Object.values(saved.records || {}).some(record => record.best > 0);
+  copyProgressControl.checked = false;
   welcomeDialog.showModal();
 }
 
+function playWithoutName() {
+  chooseLocalPlayer('');
+  welcomeDialog.close();
+}
+
+playerNameInput.required = true;
 document.getElementById('welcome-form').addEventListener('submit', event => {
   event.preventDefault();
-  confirmPlayerName(playerNameInput.value);
+  confirmPlayerName();
 });
-document.getElementById('skip-name').addEventListener('click', () => confirmPlayerName(''));
+document.getElementById('skip-name').addEventListener('click', playWithoutName);
 welcomeDialog.addEventListener('cancel', event => {
-  if (playerName === null) {
+  if (currentPlayerId === null) {
     event.preventDefault();
-    confirmPlayerName('');
+    playWithoutName();
   }
 });
-changeNameButton.addEventListener('click', askPlayerName);
-
-updateGreeting();
-if (playerName === null) askPlayerName();
+document.getElementById('change-name').addEventListener('click', askPlayerName);
+localPlayerSelect.addEventListener('change', () => chooseLocalPlayer(localPlayerSelect.value));
+document.addEventListener('DOMContentLoaded', () => {
+  updatePlayerPicker();
+  if (currentPlayerId === null) askPlayerName();
+});
