@@ -331,6 +331,9 @@ function christmasTree(target, x, y, scale) {
   for (const [tip, spread] of [[-79, 35], [-102, 27], [-127, 20]]) {
     fillPath(target, '#1d665d', [[0, tip], [-spread, tip + 64], [spread, tip + 64]]);
     fillPath(target, '#71ae9b', [[0, tip], [5, tip + 24], [-spread * .62, tip + 43]]);
+    fillPath(target, '#f0f8fc', [[0, tip + 4], [-spread * .72, tip + 45],
+      [-spread * .28, tip + 39], [-spread * .06, tip + 24],
+      [spread * .22, tip + 39], [spread * .62, tip + 47]]);
   }
   for (const [dx, dy, palette] of [[9, -86, 2], [-11, -65, 0], [9, -43, 1], [-20, -29, 3], [22, -26, 0]]) {
     ellipse(giftColors[palette][1], dx, dy, 4, 4, target);
@@ -414,12 +417,6 @@ function drawSantaSleigh(x, y, moving = true) {
 
 function drawChristmasCourse(camera) {
   const motion = reducedMotion.matches ? 0 : elapsed;
-  for (let i = 0; i < 58; i++) {
-    const x = (i * 181.7 + motion * (5 + i % 4) % width) % width;
-    const y = (i * 47.1 + motion * (19 + i % 9)) % ground;
-    const size = 1 + i % 3;
-    ellipse('#ffffffb8', x, y, size, size);
-  }
   if (activeWorldId === 'christmas-sleigh' || world.christmasFinale) {
     ctx.strokeStyle = '#77e4c67d';
     ctx.lineWidth = 17;
@@ -427,6 +424,14 @@ function drawChristmasCourse(camera) {
     ctx.moveTo(-28, 189);
     ctx.bezierCurveTo(331, 55, 503, 223, width + 25, 102);
     ctx.stroke();
+  }
+  // Snowbanks scroll with the landscape. The open gaps are painted over them below.
+  const drift = ((camera * .72 % 215) + 215) % 215;
+  for (let i = -1; i < 6; i++) {
+    const x = i * 215 - drift;
+    ellipse('#cedfea', x + 93, ground + 69, 127, 30);
+    ellipse('#f1f8fc', x + 21, ground + 92, 122, 26);
+    ellipse('#e0eef6', x + 174, ground + 17, 64, 12);
   }
   for (const [x, size] of world.gaps) {
     const left = x - camera;
@@ -459,6 +464,13 @@ function drawChristmasCourse(camera) {
     if (i % 2 === 0) drawSanta(ctx, x, y, .67);
     else drawReindeer(x, y, .72);
     present(ctx, x + 33, y - 19, 25, 23, Math.abs(i) % giftColors.length);
+  }
+  for (let i = 0; i < 106; i++) {
+    const x = (i * 181.7 + motion * (8 + i % 5) % width) % width;
+    const y = (i * 47.1 + motion * (17 + i % 13)) % ground;
+    const close = i % 4 === 0;
+    const size = close ? 3.2 : 1.15 + (i % 3) * .55;
+    ellipse(close ? '#fffdf0' : '#f5faffae', x, y, size, size);
   }
 }
 
