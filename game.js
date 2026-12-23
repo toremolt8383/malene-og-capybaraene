@@ -10,7 +10,7 @@ const gravity = 1850;
 const jumpSpeed = 495;
 const step = 1 / 120;
 const ui = Object.fromEntries(
-  ['jump', 'hud', 'menu', 'progress', 'percent', 'panel', 'eyebrow', 'title', 'message', 'play', 'practice', 'notice']
+  ['jump', 'hud', 'menu', 'progress', 'percent', 'panel', 'message', 'again', 'return-map', 'notice']
     .map(id => [id, document.getElementById(id)])
 );
 
@@ -48,14 +48,19 @@ function notice(message, seconds) {
 
 function updateProgress() {
   const percent = state === 'won' ? 100 : Math.floor(100 * runner.x / world.length);
+  if (state === 'running' || state === 'won') recordProgress(percent);
   if (percent === lastPercent) return;
   lastPercent = percent;
   ui.percent.textContent = percent + ' %';
   ui.progress.value = percent;
 }
 
-function start(selectedMode, selectedWorld = worlds.valley) {
-  world = selectedWorld;
+function start(selectedMode, selectedId = activeWorldId) {
+  if (!worlds[selectedId]) return;
+  activeWorldId = selectedId;
+  world = worlds[selectedId];
+  openGame();
+  enableAudio();
   mode = selectedMode;
   state = 'running';
   checkpoint = 0;
@@ -77,19 +82,22 @@ function showMenu(won = false) {
   ui.panel.hidden = false;
   ui.hud.hidden = !won;
   ui.notice.textContent = '';
-  ui.eyebrow.textContent = won ? '⭐ BANEN FULLFØRT' : 'CAPYBARADALEN';
-  ui.title.innerHTML = won ? 'Du klarte det!' : 'Malene og<br>Capybaraene';
-  ui.message.textContent = won
-    ? (attempts === 1 ? 'I mål på første forsøk!' : 'I mål etter ' + attempts + ' forsøk!')
-    : 'Hopp over pigger og land på blokkene.';
-  ui.play.textContent = won ? 'Spill igjen' : 'Spill';
-  if (!won) resetRunner();
   updateProgress();
-  ui.play.focus({ preventScroll: true });
+  if (won) {
+    ui.message.textContent = attempts === 1 ? 'I mål på første forsøk!' : 'I mål etter ' + attempts + ' forsøk!';
+    if (newUnlocks.length) ui.message.textContent += ' Ny figur: ' + newUnlocks.join(', ') + '!';
+    ui.again.focus({ preventScroll: true });
+    soundEffect('win');
+  } else {
+    saveGame();
+    resetRunner();
+    openLobby();
+  }
 }
 
 function crash() {
   state = 'retry';
+  soundEffect('crash');
   clearInput();
   notice('Nytt forsøk', 0.62);
 }
@@ -110,6 +118,7 @@ function simulate(dt) {
 
   if (runner.grounded && (heldKey || heldPointer !== null || jumpBuffer > 0)) {
     runner.vy = -jumpSpeed;
+    soundEffect('jump');
     runner.grounded = false;
     runner.rotation = 0;
     jumpBuffer = 0;
@@ -167,6 +176,7 @@ function simulate(dt) {
       if (mark > checkpoint && runner.x >= mark) {
         checkpoint = mark;
         notice('Kontrollpunkt!', 1);
+        soundEffect('checkpoint');
       }
     }
   }
@@ -186,18 +196,18 @@ function shape(color, points) {
   ctx.fill();
 }
 
-function ellipse(color, x, y, rx, ry) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
+function ellipse(color, x, y, rx, ry, target = ctx) {
+  target.fillStyle = color;
+  target.beginPath();
+  target.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  target.fill();
 }
 
-function rounded(color, x, y, w, h, radius) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, radius);
-  ctx.fill();
+function rounded(color, x, y, w, h, radius, target = ctx) {
+  target.fillStyle = color;
+  target.beginPath();
+  target.roundRect(x, y, w, h, radius);
+  target.fill();
 }
 
 function palm(x, y, scale) {
@@ -252,29 +262,36 @@ function backdrop(camera) {
   }
 }
 
-function capybara(x, foot, angle, stride, scale = 1) {
-  ctx.save();
-  ctx.translate(x, foot - 23 * scale);
-  ctx.rotate(angle);
-  ctx.scale(scale, scale);
+function capybara(x, foot, angle, stride, scale = 1, figure = selectedCharacter(), target = ctx) {
+  const oval = (...args) => ellipse(...args, target);
+  const rect = (...args) => rounded(...args, target);
+  target.save();
+  target.translate(x, foot - 23 * scale);
+  target.rotate(angle);
+  target.scale(scale, scale);
   for (let i = 0; i < 4; i++) {
     const legX = [-20, 11, -12, 20][i];
     const swing = Math.sin(stride + (i % 2) * Math.PI) * 5;
     const color = i < 2 ? '#754730' : '#95613e';
-    rounded(color, legX + swing, 8, 9, 15, 4);
+    rect(color, legX + swing, 8, 9, 15, 4);
   }
-  rounded('#754730', -29, -18, 59, 35, 15);
-  rounded('#bf8857', -28, -18, 56, 32, 14);
-  rounded('#a97147', 6, -26, 29, 39, 12);
-  rounded('#d99e69', 7, -25, 27, 35, 11);
-  rounded('#805239', 9, -31, 8, 13, 4);
-  rounded('#865538', 23, -29, 7, 10, 4);
-  ellipse('#352921', 25, -13, 2.5, 3.5);
-  ellipse('#f1bb85', 26, 1, 8, 6);
-  ellipse('#51362a', 32, -2, 3.4, 3);
-  ellipse('#fb9641', -2, -25, 8, 8);
-  ellipse('#45804a', 2, -32, 5, 2.4);
-  ctx.restore();
+  rect('#754730', -29, -18, 59, 35, 15);
+  rect(figure.fur, -28, -18, 56, 32, 14);
+  rect('#a97147', 6, -26, 29, 39, 12);
+  rect(figure.face, 7, -25, 27, 35, 11);
+  rect('#805239', 9, -31, 8, 13, 4);
+  rect('#865538', 23, -29, 7, 10, 4);
+  oval('#352921', 25, -13, 2.5, 3.5);
+  oval('#f1bb85', 26, 1, 8, 6);
+  oval('#51362a', 32, -2, 3.4, 3);
+  if (figure.id === 'cool') {
+    rect('#213240', 16, -17, 18, 8, 2);
+  } else {
+    target.font = '19px system-ui';
+    target.textAlign = 'center';
+    target.fillText(figure.icon, -4, -21);
+  }
+  target.restore();
 }
 
 function drawLevel(camera) {
@@ -313,13 +330,8 @@ function drawLevel(camera) {
 }
 
 function draw() {
-  const camera = state === 'menu' ? 0 : runner.x - viewPlayerX;
+  const camera = runner.x - viewPlayerX;
   backdrop(camera);
-  if (state === 'menu') {
-    ellipse('#74a867', 700, 397, 111, 13);
-    capybara(701, 391, -.07, 0, 3.25);
-    return;
-  }
   drawLevel(camera);
   if (state !== 'retry') {
     capybara(viewPlayerX, runner.y, runner.angle, runner.grounded ? runner.x / 12 : 0);
@@ -341,12 +353,13 @@ function frame(timestamp) {
     simulate(step);
     accumulator -= step;
   }
-  draw();
+  if (state !== 'menu') draw();
+  updateMusic();
   requestAnimationFrame(frame);
 }
 
-ui.play.addEventListener('click', () => start('normal'));
-ui.practice.addEventListener('click', () => start('practice'));
+ui.again.addEventListener('click', () => start(mode));
+ui['return-map'].addEventListener('click', () => showMenu());
 ui.menu.addEventListener('click', () => showMenu());
 ui.jump.addEventListener('pointerdown', event => {
   if (event.button !== 0 || heldPointer !== null || state !== 'running') return;
@@ -378,7 +391,10 @@ window.addEventListener('keyup', event => {
 });
 window.addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) clearInput();
+  if (document.hidden) {
+    clearInput();
+    saveGame();
+  }
   previousFrame = undefined;
   accumulator = 0;
 });
