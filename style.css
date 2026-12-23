@@ -99,6 +99,8 @@ main:has(#stage:not([hidden])) { width: min(100% - 24px, 1070px, calc((100svh - 
 .world-details > div { margin-right: auto; }
 .world-details h3, .world-details p { margin: 0; }
 .world-details p { font-size: .82rem; }
+#panel .card button { margin-block: 2px; }
+#next-prompt { font-weight: 700; }
 #panel h2 { font-size: clamp(1.2rem, 4vw, 3rem); margin: 0; line-height: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 680px) {

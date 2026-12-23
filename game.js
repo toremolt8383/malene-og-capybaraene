@@ -10,12 +10,13 @@ const gravity = 1850;
 const jumpSpeed = 495;
 const step = 1 / 120;
 const ui = Object.fromEntries(
-  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'panel', 'message', 'again', 'return-map', 'notice']
+  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'panel', 'message', 'next-prompt', 'next-world', 'again', 'return-map', 'notice']
     .map(id => [id, document.getElementById(id)])
 );
 
 let world = worlds.valley;
 let state = 'menu';
+let nextWorld = null;
 let mode = 'normal';
 let runner;
 let checkpoint;
@@ -88,14 +89,15 @@ function showMenu(won = false) {
   ui.panel.hidden = false;
   ui.hud.hidden = !won;
   ui.notice.textContent = '';
-  const pendingWorlds = won ? mapNodes.filter(node => worlds[node.id] && !canPlayWorld(node)) : [];
   updateProgress();
   if (won) {
     ui.message.textContent = attempts === 1 ? 'I mål på første forsøk!' : 'I mål etter ' + attempts + ' forsøk!';
     if (newUnlocks.length) ui.message.textContent += ' Ny figur: ' + newUnlocks.join(', ') + '!';
-    const openedWorlds = pendingWorlds.filter(canPlayWorld).map(node => node.name);
-    if (openedWorlds.length) ui.message.textContent += ' Ny verden: ' + openedWorlds.join(', ') + '!';
-    ui.again.focus({ preventScroll: true });
+    nextWorld = mapNodes.find(node => node.from === activeWorldId && canPlayWorld(node));
+    ui['next-prompt'].hidden = ui['next-world'].hidden = !nextWorld;
+    ui['next-prompt'].textContent = nextWorld ? 'Vil du videre til ' + nextWorld.name + '?' : '';
+    ui.again.classList.toggle('primary', !nextWorld);
+    (nextWorld ? ui['next-world'] : ui.again).focus({ preventScroll: true });
     soundEffect('win');
   } else {
     saveGame();
@@ -392,6 +394,9 @@ function frame(timestamp) {
   requestAnimationFrame(frame);
 }
 
+ui['next-world'].addEventListener('click', () => {
+  if (state === 'won' && nextWorld) start(mode, nextWorld.id);
+});
 ui.again.addEventListener('click', () => start(mode));
 ui['return-map'].addEventListener('click', () => showMenu());
 ui.menu.addEventListener('click', () => showMenu());

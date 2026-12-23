@@ -1,6 +1,6 @@
 # Malene og Capybaraene
 
-Et norsk nettleserspill med seks capybaraer, et verdenskart og to spillbare baner i Capybaradalen og på Badeøya.
+Et norsk nettleserspill med seks capybaraer, et verdenskart og fem spillbare baner fra Capybaradalen til Vulkanøya.
 
 ## Spill lokalt
 
@@ -8,7 +8,7 @@ Et norsk nettleserspill med seks capybaraer, et verdenskart og to spillbare bane
 
 Velg capybara og trykk **Spill** eller **Øvingsmodus**. Trykk på banen eller bruk mellomrom for å hoppe. Hold inne for å hoppe igjen ved landing. Spillet passer best på iPad i liggende retning. I normalmodus starter du fra begynnelsen når du treffer en hindring. I øvingsmodus starter du fra sist passerte kontrollpunkt.
 
-Fullfør Capybaradalen i valgfri modus for å åpne Badeøya. Tre figurer er tilgjengelige fra start. Nå 50 prosent for Andungen, fullfør banen i valgfri modus for Prinsessa, og fullfør normalmodus for Regnbuen. Nettleseren lagrer fremgang, figurvalg og lydinnstilling på enheten.
+Fullfør en bane i valgfri modus for å åpne neste. Ved målgang kan du gå videre med samme figur og spillmodus, spille banen igjen eller gå tilbake til kartet. Tre figurer er tilgjengelige fra start. Nå 50 prosent for Andungen, fullfør banen i valgfri modus for Prinsessa, og fullfør normalmodus for Regnbuen. Nettleseren lagrer fremgang, figurvalg og lydinnstilling på enheten.
 
 ## Publiser på GitHub Pages
 
@@ -21,5 +21,7 @@ Utvid `worlds.js` med en verden og en kartnode med samme ID. Kartnoden bruker `f
 Hver bane har fart, målavstand, kontrollpunkter, pigger og blokker. Piggene bruker `[x, bredde]` og blokkene `[x, bredde, høyde]`. Kontrollpunktene bør ha god plass på bakken rundt seg. Hver spillbar verden får sin egen lagrede rekord.
 
 ## Planlagte utvidelser
+
+Neste fase er å forbedre grafikken.
 
 En senere fase kan legge til spillerprofiler med kallenavn og kode, synkronisert fremgang og en privat oversikt over spilløkter, sist spilt og fullførte baner.
