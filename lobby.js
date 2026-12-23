@@ -135,24 +135,35 @@ function renderMap() {
     button.dataset.world = node.id;
     button.style.left = 100 * node.x / 560 + '%';
     button.style.top = 100 * node.y / 290 + '%';
-    button.textContent = (worlds[node.id] ? node.icon : '🔒') + ' ' + node.name;
     button.addEventListener('click', () => selectWorld(node.id));
     $('map').append(button);
   }
 }
 
+function canPlayWorld(node) {
+  return Boolean(worlds[node.id]) &&
+    (!node.from || progressRecords.get(node.from)?.best === 100);
+}
+
 function selectWorld(id) {
   mapSelection = id;
   const node = mapNodes.find(entry => entry.id === id);
-  const playable = Boolean(worlds[id]);
+  const playable = canPlayWorld(node);
   const record = progressRecords.get(id) || emptyRecord;
   for (const button of $('map').querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.world === id));
+    const option = mapNodes.find(entry => entry.id === button.dataset.world);
+    button.textContent = (canPlayWorld(option) ? option.icon : '🔒') + ' ' + option.name;
+    button.setAttribute('aria-pressed', String(option.id === id));
   }
   $('world-name').textContent = node.name;
-  $('world-detail').textContent = playable
-    ? node.difficulty + ' · ' + (record.normal ? 'Normalmodus fullført' : 'Best ' + record.best + ' %')
-    : node.difficulty + ' · Kommer senere';
+  let detail = 'Kommer senere';
+  if (playable) {
+    detail = record.normal ? 'Normalmodus fullført' : 'Best ' + record.best + ' %';
+  } else if (worlds[id]) {
+    const prerequisite = mapNodes.find(entry => entry.id === node.from);
+    detail = 'Fullfør ' + prerequisite.name + ' i valgfri modus';
+  }
+  $('world-detail').textContent = node.difficulty + ' · ' + detail;
   $('play').hidden = $('practice').hidden = !playable;
 }
 

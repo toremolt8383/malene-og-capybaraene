@@ -18,9 +18,31 @@ const worlds = {
       [7710, 108, 45], [9740, 160, 58],
     ],
   },
+  beach: {
+    name: 'Badeøya',
+    theme: 'beach',
+    speed: 300,
+    length: 11100,
+    checkpoints: [2910, 5660, 8200],
+    spikes: [
+      [660, 38], [1070, 34], [1114, 34],
+      [2210, 38], [2500, 34], [2544, 34],
+      [3210, 38], [3510, 34], [3554, 34],
+      [4660, 38], [4855, 38], [5230, 34], [5274, 34],
+      [5990, 34], [6034, 34], [6980, 38], [7190, 38],
+      [7660, 34], [7704, 34], [8580, 38], [8780, 34], [8824, 34],
+      [9820, 34], [9864, 34], [10160, 38], [10515, 34], [10559, 34],
+    ],
+    blocks: [
+      [1590, 99, 40], [1708, 110, 54],
+      [4050, 102, 40], [4174, 112, 54],
+      [6510, 107, 51],
+      [9240, 104, 42], [9370, 120, 57],
+    ],
+  },
 };
 
-// A map node becomes playable when a matching entry is added to worlds.
+// A node with level data opens when its prerequisite world has been completed.
 const mapNodes = [
   { id: 'valley', name: 'Capybaradalen', icon: '🌿', difficulty: 'Lett', x: 280, y: 237 },
   { id: 'beach', name: 'Badeøya', icon: '🏝️', difficulty: 'Middels', x: 132, y: 144, from: 'valley' },

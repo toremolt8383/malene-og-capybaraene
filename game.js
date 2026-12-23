@@ -56,10 +56,12 @@ function updateProgress() {
 }
 
 function start(selectedMode, selectedId = activeWorldId) {
-  if (!worlds[selectedId]) return;
+  const node = mapNodes.find(entry => entry.id === selectedId);
+  if (!node || !canPlayWorld(node)) return;
   activeWorldId = selectedId;
   world = worlds[selectedId];
   openGame();
+  ui.notice.closest('.stage').setAttribute('aria-label', world.name);
   enableAudio();
   mode = selectedMode;
   state = 'running';
@@ -82,10 +84,13 @@ function showMenu(won = false) {
   ui.panel.hidden = false;
   ui.hud.hidden = !won;
   ui.notice.textContent = '';
+  const pendingWorlds = won ? mapNodes.filter(node => worlds[node.id] && !canPlayWorld(node)) : [];
   updateProgress();
   if (won) {
     ui.message.textContent = attempts === 1 ? 'I mål på første forsøk!' : 'I mål etter ' + attempts + ' forsøk!';
     if (newUnlocks.length) ui.message.textContent += ' Ny figur: ' + newUnlocks.join(', ') + '!';
+    const openedWorlds = pendingWorlds.filter(canPlayWorld).map(node => node.name);
+    if (openedWorlds.length) ui.message.textContent += ' Ny verden: ' + openedWorlds.join(', ') + '!';
     ui.again.focus({ preventScroll: true });
     soundEffect('win');
   } else {
@@ -227,10 +232,26 @@ function palm(x, y, scale) {
   ctx.restore();
 }
 
+function beachScenery(camera) {
+  ctx.fillStyle = '#55b8ca';
+  ctx.fillRect(0, 225, width, ground - 225);
+  ctx.fillStyle = '#76cbd0';
+  ctx.fillRect(0, 292, width, ground - 292);
+
+  for (let i = -1; i < 9; i++) {
+    const x = i * 143 - (camera * .21 % 143);
+    rounded('#c8f1e6', x, 271 + (i % 3) * 24, 40, 3, 1);
+    rounded('#9fe3dc', x + 79, 321, 22, 3, 1);
+  }
+  ellipse('#f7d493', 548, ground + 29, 675, 70);
+  ellipse('#fff0cc', 570, ground + 33, 685, 53);
+}
+
 function backdrop(camera) {
+  const onBeach = world.theme === 'beach';
   const sky = ctx.createLinearGradient(0, 0, 0, ground);
-  sky.addColorStop(0, '#8ddbd9');
-  sky.addColorStop(1, '#e5f4c3');
+  sky.addColorStop(0, onBeach ? '#86d8ef' : '#8ddbd9');
+  sky.addColorStop(1, onBeach ? '#edfcf4' : '#e5f4c3');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, width, height);
   ellipse('#fff0a6', 775, 90, 53, 53);
@@ -240,25 +261,29 @@ function backdrop(camera) {
     ellipse('#fffaf0', x, y, 48, 12);
     ellipse('#fffaf0', x - 7, y - 9, 25, 15);
   }
-  for (let i = -1; i < 5; i++) {
-    const x = i * 290 - (camera * .23 % 290);
-    ellipse('#85c79e', x + 140, 365, 190, 116);
-    ellipse('#65ae83', x + 35, 387, 140, 81);
+  if (onBeach) {
+    beachScenery(camera);
+  } else {
+    for (let i = -1; i < 5; i++) {
+      const x = i * 290 - (camera * .23 % 290);
+      ellipse('#85c79e', x + 140, 365, 190, 116);
+      ellipse('#65ae83', x + 35, 387, 140, 81);
+    }
+    ellipse('#79cfc8', 600 - (camera * .17 % 160), 368, 260, 31);
   }
-  ellipse('#79cfc8', 600 - (camera * .17 % 160), 368, 260, 31);
   for (let i = -1; i < 5; i++) {
     const x = i * 270 + 90 - (camera * .47 % 270);
     palm(x, ground, .76 + (i % 2) * .23);
   }
-  ctx.fillStyle = '#285f4d';
+  ctx.fillStyle = onBeach ? '#ca9866' : '#285f4d';
   ctx.fillRect(0, ground, width, height - ground);
-  ctx.fillStyle = '#9ac65f';
+  ctx.fillStyle = onBeach ? '#ffe7ad' : '#9ac65f';
   ctx.fillRect(0, ground, width, 9);
-  ctx.fillStyle = '#397e5d';
+  ctx.fillStyle = onBeach ? '#e8bc86' : '#397e5d';
   ctx.fillRect(0, ground + 9, width, 18);
   for (let i = 0; i < 26; i++) {
     const x = i * 41 - (camera % 41);
-    rounded('#5d9471', x, 428 + i % 3 * 9, 15, 4, 2);
+    rounded(onBeach ? '#f3cc96' : '#5d9471', x, 428 + i % 3 * 9, 15, 4, 2);
   }
 }
 
