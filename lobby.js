@@ -18,6 +18,16 @@ function restoreLocalProgress(records) {
       normalized.stars = [...new Set(record.stars.filter(index => Number.isInteger(index) && index >= 0 &&
         index < (worlds[id]?.rings?.length || 0)))];
     }
+    if (Array.isArray(record?.coins)) {
+      normalized.coins = [...new Set(record.coins.filter(index => Number.isInteger(index) &&
+        index >= 0 && index < (worlds[id]?.coins?.length || 0)))];
+    }
+    for (const mode of ['normal', 'easy']) {
+      const attempts = record?.attempts?.[mode];
+      if (Number.isSafeInteger(attempts) && attempts > 0) {
+        (normalized.attempts ||= {})[mode] = attempts;
+      }
+    }
     progressRecords.set(id, normalized);
   }
 }
@@ -59,6 +69,7 @@ function applyLocalPlayer(player) {
 }
 
 function available(character) {
+  if (character.world) return hasFinishedWorld(character.world);
   return !character.unlock || character.unlock(progressRecords.get('valley') || emptyRecord);
 }
 
@@ -96,6 +107,26 @@ function earnRingStar(id, index) {
   progressRecords.set(id, {...record, stars: [...stars, index]});
   saveGame();
   return true;
+}
+
+function coinsFor(id) {
+  return progressRecords.get(id)?.coins || [];
+}
+
+function earnCoin(id, index) {
+  const record = progressRecords.get(id) || emptyRecord;
+  const coins = coinsFor(id);
+  if (coins.includes(index)) return false;
+  progressRecords.set(id, {...record, coins: [...coins, index]});
+  saveGame();
+  return true;
+}
+
+function recordActionFinish(id, mode, attempts) {
+  const record = progressRecords.get(id) || emptyRecord;
+  if (attempts >= (record.attempts?.[mode] || Infinity)) return;
+  progressRecords.set(id, {...record, attempts: {...record.attempts, [mode]: attempts}});
+  saveGame();
 }
 
 function renderCharacters() {
@@ -265,6 +296,10 @@ function selectWorld(id) {
     detail = completionLabel(record) || 'Best ' + record.best + ' %';
     const rings = worlds[id].rings;
     if (rings?.length) detail += ' · ⭐ ' + ringStarsFor(id).length + '/' + rings.length;
+    if (worlds[id].coins) detail += ' · 🪙 ' + coinsFor(id).length + '/' + worlds[id].coins.length;
+    for (const [mode, label] of [['normal', 'Normal'], ['easy', 'Lett']]) {
+      if (record.attempts?.[mode]) detail += ' · ' + label + ' ' + record.attempts[mode] + ' forsøk';
+    }
   } else if (worlds[id]) {
     const prerequisite = mapNodes.find(entry => entry.id === node.from);
     detail = 'Fullfør ' + prerequisite.name + ' for å åpne banen';

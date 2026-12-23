@@ -11,7 +11,7 @@ const jumpSpeed = 495;
 const step = 1 / 120;
 const easyPace = .85;
 const ui = Object.fromEntries(
-  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'ring-stars', 'mode-badge', 'panel', 'message', 'next-prompt', 'next-modes', 'next-world', 'next-easy', 'again', 'return-map', 'notice']
+  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'ring-stars', 'coin-count', 'mode-badge', 'panel', 'message', 'next-prompt', 'next-modes', 'next-world', 'next-easy', 'again', 'return-map', 'notice']
     .map(id => [id, document.getElementById(id)])
 );
 
@@ -90,9 +90,11 @@ function start(selectedMode, selectedId = activeWorldId) {
   ui.jump.hidden = false;
   ui.hud.hidden = false;
   updateRingStars();
+  updateCoinCount();
   ui['mode-badge'].hidden = mode !== 'easy';
   ui.jump.focus({ preventScroll: true });
   if (practice) notice(world.cues[0][1], 3);
+  else if (world.coins) notice('Rosa ballonger gir kontrollpunkter. Løp over gule fjærer for å sprette.', 3.5);
   else if (world.balloons) notice('Hopp på ballongene for stjerner og kontrollpunkter.', 2.7);
   else notice('Hopp gjennom en gullring for å aktivere et kontrollpunkt.', 2.7);
   updateProgress();
@@ -108,8 +110,13 @@ function showMenu(won = false) {
   updateProgress();
   flushUsage(true);
   if (won) {
-    confetti = makeConfetti();
+    if (world.coins) recordActionFinish(activeWorldId, mode, attempts);
+    const region = mapRegions.find(({from}) => from === activeWorldId);
+    const finalWorld = activeWorldId === 'supernova';
+    confetti = makeConfetti(region || finalWorld ? 135 : 78);
     ui.message.textContent = attempts === 1 ? 'I mål på første forsøk!' : 'I mål etter ' + attempts + ' forsøk!';
+    if (region) ui.message.textContent += ' ' + region.name + ' er åpent!';
+    if (finalWorld) ui.message.textContent += ' Stjernehimmelen er fullført!';
     if (newUnlocks.length) ui.message.textContent += ' Ny figur: ' + newUnlocks.join(', ') + '!';
     nextWorld = mode !== 'practice' && mapNodes.find(node => node.from === activeWorldId && canPlayWorld(node));
     if (mode === 'easy') ui.message.textContent += ' Fullført på lett.';
@@ -150,6 +157,26 @@ function simulate(dt) {
   }
   if (state !== 'running') return;
 
+  const previousX = runner.x;
+  const zone = world.zones?.find(([x, size]) => previousX >= x && previousX < x + size);
+  const pull = zone ? zone[3] : 1;
+  const pace = zone ? zone[2] : 1;
+  const motionStep = mode === 'easy' ? dt * easyPace : dt;
+  const nextX = previousX + world.speed * pace * motionStep;
+  const launch = world.launches?.find(([x, rise, , type]) => previousX < x && nextX >= x &&
+    (type === 'pad' ? runner.grounded && runner.y === ground :
+      !runner.grounded && Math.abs(runner.y - 22 - (ground - rise)) <= 32));
+  if (launch) {
+    const [x, rise, strength, type] = launch;
+    if (type === 'portal') runner.y = Math.min(runner.y, ground - 105);
+    if (type === 'balloon') ringFlash = {x, y: ground - rise, time: elapsed};
+    runner.vy = -strength;
+    runner.grounded = false;
+    runner.rotation = 0;
+    jumpBuffer = 0;
+    soundEffect(type === 'balloon' ? 'balloon' : 'jump');
+  }
+
   if (runner.grounded && (heldKey || heldPointer !== null || heldTouch !== null || jumpBuffer > 0)) {
     runner.vy = -jumpSpeed;
     soundEffect('jump');
@@ -159,13 +186,11 @@ function simulate(dt) {
   }
   jumpBuffer = Math.max(0, jumpBuffer - dt);
 
-  // A slower world clock preserves the distance a jump covers.
-  const motionStep = mode === 'easy' ? dt * easyPace : dt;
+  // Pace and gravity are shared by the physics and the course markers.
   const previouslyGrounded = runner.grounded;
   const previousY = runner.y;
-  const previousX = runner.x;
-  runner.x += world.speed * motionStep;
-  runner.vy += gravity * motionStep;
+  runner.x = nextX;
+  runner.vy += gravity * pull * motionStep;
   runner.y += runner.vy * motionStep;
   runner.grounded = false;
 
@@ -201,7 +226,25 @@ function simulate(dt) {
       break;
     }
   }
-  if (runner.y >= ground) {
+  for (const [x, size, rise, motion] of world.platforms || []) {
+    if (right <= x || left >= x + size) continue;
+    const top = movingHeight(x, rise, motion, runner.x);
+    const previousTop = movingHeight(x, rise, motion, previousX);
+    const carried = previouslyGrounded && previousY === previousTop;
+    if (carried || (previousY <= previousTop && runner.y >= top && runner.vy >= 0)) {
+      runner.y = top;
+      runner.vy = 0;
+      runner.grounded = true;
+      break;
+    }
+  }
+
+  const overGap = world.gaps?.some(([x, size]) => runner.x > x + 6 && runner.x < x + size - 6);
+  if (runner.y > ground + 75 || (runner.y > ground + 8 && !overGap)) {
+    crash();
+    return;
+  }
+  if (runner.y >= ground && !overGap) {
     runner.y = ground;
     runner.vy = 0;
     runner.grounded = true;
@@ -213,6 +256,15 @@ function simulate(dt) {
     const closestX = Math.min(right, Math.max(center, left));
     const rise = 36 * (1 - Math.abs(closestX - center) / (size / 2));
     if (runner.y > ground - rise + 4) {
+      crash();
+      return;
+    }
+  }
+
+  for (const [x, size, rise, motion] of world.overhead || []) {
+    if (right <= x || left >= x + size) continue;
+    const bottom = movingHeight(x, rise, motion, runner.x);
+    if (runner.y - 39 < bottom && runner.y > bottom - 44) {
       crash();
       return;
     }
@@ -235,11 +287,38 @@ function simulate(dt) {
     }
   }
   checkRings(previousX);
+  checkCoins(previousX);
   if (runner.x >= world.length) {
     showMenu(true);
     return;
   }
   updateProgress();
+}
+
+// The motion follows course position so every attempt begins with the same timing.
+function movingHeight(x, rise, motion, position) {
+  return ground - rise + (motion ? motion * Math.sin((position - x) / 65) : 0);
+}
+
+function updateCoinCount() {
+  const counter = ui['coin-count'];
+  counter.hidden = !world.coins;
+  if (!world.coins) return;
+  const count = coinsFor(activeWorldId).length;
+  counter.textContent = '🪙 ' + count + '/' + world.coins.length;
+  counter.setAttribute('aria-label', count + ' av ' + world.coins.length + ' gullmynter');
+}
+
+function checkCoins(previousX) {
+  if (!world.coins) return;
+  for (const [index, [x, rise]] of world.coins.entries()) {
+    if (x <= previousX || x > runner.x || Math.abs(runner.y - 22 - (ground - rise)) > 26) continue;
+    if (!earnCoin(activeWorldId, index)) continue;
+    ringFlash = {x, y: ground - rise, time: elapsed};
+    updateCoinCount();
+    soundEffect('ring');
+    notice('Gullmynt!', .85);
+  }
 }
 
 function updateRingStars() {
@@ -272,8 +351,8 @@ function checkRings(previousX) {
 const celebrationColors = ['#ffe06b', '#ff8c98', '#68dcbb', '#f9f8e8', '#987df0', '#f7ac63'];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-function makeConfetti() {
-  return Array.from({length: 78}, (_, index) => ({
+function makeConfetti(count) {
+  return Array.from({length: count}, (_, index) => ({
     x: width * (.26 + Math.random() * .64),
     speedX: (Math.random() - .5) * 400,
     speedY: -130 - Math.random() * 335,
@@ -429,6 +508,110 @@ function capybara(x, foot, angle, stride, scale = 1, figure = selectedCharacter(
   target.restore();
 }
 
+function drawActionTerrain(camera) {
+  if (!world.gaps) return;
+  const water = world.theme === 'rapids';
+  for (const [x, size] of world.gaps) {
+    const left = x - camera;
+    if (left + size < 0 || left > width) continue;
+    ctx.fillStyle = water ? '#235376' : '#201c3d';
+    ctx.fillRect(left, ground, size, height - ground);
+    ctx.fillStyle = water ? '#74dcdd' : '#66608d';
+    for (let offset = 15; offset < size - 15; offset += 39) {
+      ctx.fillRect(left + offset, ground + 28 + (offset % 5) * 9, 17, 3);
+    }
+    ctx.fillRect(left, ground, 5, height - ground);
+    ctx.fillRect(left + size - 5, ground, 5, height - ground);
+  }
+  for (const [x, size, pace, pull] of world.zones) {
+    if (x + size < camera || x > camera + width) continue;
+    const color = pull < .8 ? '#cbb8ff' : (water ? '#72eeec' : '#ffd566');
+    const left = x - camera;
+    const end = left + size;
+    // Use floating arrows, so the stream stays legible over pits and slides.
+    for (let screenX = left + 28; screenX < end - 8; screenX += 61) {
+      if (screenX < -30 || screenX > width + 30) continue;
+      const y = 215 + (screenX + camera - x) % 3 * 9;
+      shape(color, [[screenX - 13, y - 4], [screenX + 4, y - 4], [screenX + 4, y - 11],
+        [screenX + 18, y], [screenX + 4, y + 11], [screenX + 4, y + 4], [screenX - 13, y + 4]]);
+    }
+    if (pace > 1.29 && water) {
+      const wave = Math.max(left, Math.min(end, viewPlayerX - 114));
+      shape('#3986af', [[wave - 64, ground], [wave - 42, 293], [wave - 22, 272],
+        [wave + 3, 267], [wave + 18, 283], [wave + 2, 281], [wave - 12, 295], [wave + 20, ground]]);
+      ellipse('#baf4ed', wave - 7, 273, 16, 5);
+    }
+  }
+  for (const [x, size, rise, motion, wood] of world.platforms) {
+    const left = x - camera;
+    if (left + size < 0 || left > width) continue;
+    const top = movingHeight(x, rise, motion, runner.x);
+    if (motion && !wood) {
+      rounded('#655672', left + size * .46, ground - rise - motion - 24, 8, 2 * motion + 59, 4);
+    }
+    rounded(wood ? '#643d42' : '#353254', left, top, size, wood ? 21 : 16, 6);
+    rounded(wood ? '#eeb67b' : '#8bdacf', left + 3, top + 2, size - 6, 6, 3);
+    for (const offset of [13, size - 13]) ellipse('#ffe5a1', left + offset, top + 10, 3, 3);
+  }
+  for (const [x, size, rise, motion, type] of world.overhead) {
+    const left = x - camera;
+    if (left + size < 0 || left > width) continue;
+    const bottom = movingHeight(x, rise, motion, runner.x);
+    const warning = '#ffe6a5';
+    if (type !== 'rock') {
+      ctx.fillStyle = '#f6bc8155';
+      ctx.fillRect(left, bottom, 3, ground - bottom);
+      ctx.fillRect(left + size - 3, bottom, 3, ground - bottom);
+    }
+    rounded(type === 'meteor' ? '#793a66' : '#393046', left, bottom - 44, size, 40, 8);
+    for (let offset = 6; offset < size - 12; offset += 18) {
+      shape(warning, [[left + offset, bottom - 16], [left + offset + 10, bottom - 16],
+        [left + offset + 4, bottom - 4], [left + offset - 4, bottom - 4]]);
+      if (type === 'gear') {
+        const angle = runner.x / 35 + offset;
+        ellipse('#4f3652', left + offset, bottom - 28, 8, 8);
+        ellipse(warning, left + offset + Math.cos(angle) * 4, bottom - 28 + Math.sin(angle) * 4, 2, 2);
+      }
+    }
+  }
+  for (const [x, rise, , type] of world.launches) {
+    const screenX = x - camera;
+    if (screenX < -50 || screenX > width + 50) continue;
+    const y = ground - rise;
+    if (type === 'pad') {
+      rounded('#563b62', screenX - 33, y - 7, 65, 15, 6);
+      rounded('#fec864', screenX - 27, y - 12, 54, 9, 4);
+      shape('#fff0ad', [[screenX - 12, y - 18], [screenX, y - 32], [screenX + 12, y - 18]]);
+    } else if (type === 'balloon') {
+      ellipse('#365786', screenX, y, 22, 28);
+      ellipse('#69def6', screenX, y - 1, 18, 24);
+      shape('#fff4bd', [[screenX - 10, y + 3], [screenX, y - 11], [screenX + 10, y + 3]]);
+    } else {
+      ellipse('#4b337d', screenX, y, 24, 44);
+      ellipse('#f0bdff', screenX, y, 18, 37);
+      ellipse('#6f53ae', screenX, y, 12, 31);
+    }
+  }
+  for (const [x, label] of world.signs) {
+    const left = x - camera;
+    if (left < -155 || left > width) continue;
+    ctx.font = '800 15px system-ui';
+    const labelWidth = ctx.measureText(label).width;
+    rounded('#20344a', left, 142, labelWidth + 18, 26, 6);
+    ctx.fillStyle = '#fff4d8';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, left + 9, 160);
+  }
+  const collected = coinsFor(activeWorldId);
+  for (const [index, [x, rise]] of world.coins.entries()) {
+    const left = x - camera;
+    if (left < -20 || left > width + 20 || collected.includes(index)) continue;
+    ellipse('#7f501e', left, ground - rise, 13, 15);
+    ellipse('#ffd155', left, ground - rise, 10, 12);
+    ellipse('#fff2b7', left - 3, ground - rise - 3, 3, 6);
+  }
+}
+
 function drawLevel(camera) {
   if (mode === 'practice') {
     for (const mark of world.checkpoints) {
@@ -470,6 +653,7 @@ function drawLevel(camera) {
 function draw() {
   const camera = runner.x - viewPlayerX;
   drawScenery(world.theme || activeWorldId, camera);
+  drawActionTerrain(camera);
   drawSlides(camera);
   drawLevel(camera);
   drawRings(camera);

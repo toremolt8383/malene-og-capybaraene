@@ -184,76 +184,257 @@ const worlds = {
   },
 };
 
-// Each quarter has its own rhythm: a jump sequence, a staircase, a slide
-// and another sequence. Nothing shares the landing space around a checkpoint.
-const actionSections = {
-  rapids: {start: 1055, gaps: [420, 690], slideLength: 332, peaks: [39, 64, 89, 114, 139]},
-  clockwork: {start: 1110, gaps: [335, 595, 855], slideLength: 298, peaks: [43, 68, 93, 118, 145]},
-  starlight: {start: 1160, gaps: [330, 580, 855], slideLength: 366, peaks: [44, 71, 98, 124, 149]},
-};
-
 const actionWorlds = [
-  {id: 'rapids', name: 'Fossefallriket', from: 'rainbow', icon: '💦', speed: 365, courses: [
-    ['drift', 'Elvebruset', [3,4,3,4], [2,1,2,2]],
-    ['cascade', 'Fossetrappa', [4,3,4,4], [1,3,2,2]],
-    ['whirlpool', 'Virvelsvingen', [3,4,5,4], [2,2,1,3]],
-    ['rapids-race', 'Strykrittet', [4,5,4,5], [3,1,3,2]],
-    ['falls', 'Storfossen', [5,4,5,5], [2,3,2,3]],
+  {id: 'rapids', name: 'Fossefallriket', from: 'rainbow', icon: '💦', speed: 373, courses: [
+    ['drift', 'Elvebruset', 'logs ford / flume tunnel / ford falls / current logs', [[3270, 119], [6625, 79], [10365, 79]]],
+    ['cascade', 'Fossetrappa', 'falls ledges / logs flume / spray stairs / falls ford', [[3235, 79], [6710, 79], [10375, 79]]],
+    ['whirlpool', 'Virvelsvingen', 'tunnel spray / ford whirl / whirl logs / tunnel flume', [[3185, 79], [6700, 94], [10195, 91]]],
+    ['rapids-race', 'Strykrittet', 'current ford / flume current / spray tunnel / current wave', [[3270, 119], [6710, 80], [10440, 79]]],
+    ['falls', 'Storfossen', 'stairs falls / flume spray / whirl ford / falls wave', [[3270, 121], [6700, 94], [10440, 79]]],
   ]},
-  {id: 'clockwork', name: 'Tannhjulriket', from: 'falls', icon: '⚙️', speed: 375, courses: [
-    ['cogs', 'Tannhjulstorget', [3,4,4,4], [1,2,3,2]],
-    ['pendulum', 'Pendeltårnet', [4,5,3,4], [2,3,1,3]],
-    ['spring', 'Fjærhallen', [4,3,5,4], [3,1,2,3]],
-    ['chute', 'Maskinrenna', [5,4,4,5], [2,3,3,2]],
-    ['clock', 'Klokketårnet', [5,5,4,5], [3,2,3,3]],
+  {id: 'clockwork', name: 'Tannhjulriket', from: 'falls', icon: '⚙️', speed: 385, courses: [
+    ['cogs', 'Tannhjulstorget', 'gears belt / press gears / lifts press / belt gears', [[3390, 79], [6800, 79], [10490, 79]]],
+    ['pendulum', 'Pendeltårnet', 'press lifts / gears press / lifts pendulum / pendulum belt', [[3160, 79], [6800, 80], [10225, 79]]],
+    ['spring', 'Fjærhallen', 'spring gears / lifts spring / spring belt / press spring', [[3325, 85], [6535, 79], [10460, 112]]],
+    ['chute', 'Maskinrenna', 'belt chute / press belt / chute gears / belt pendulum', [[3390, 79], [6845, 79], [10315, 79]]],
+    ['clock', 'Klokketårnet', 'pendulum lifts / spring press / gears chute / lifts pendulum', [[3395, 197], [6480, 79], [10315, 79]]],
   ]},
-  {id: 'starlight', name: 'Stjernehimmelen', from: 'clock', icon: '🌠', speed: 385, courses: [
-    ['orbit', 'Månebanen', [4,3,4,4], [1,3,2,3]],
-    ['comet', 'Kometrennen', [4,4,5,4], [2,3,1,3]],
-    ['meteor', 'Meteortrappa', [4,5,4,5], [3,2,3,1]],
-    ['nebula', 'Stjernetåka', [5,4,5,4], [2,3,3,2]],
-    ['supernova', 'Supernovaspurten', [5,5,5,5], [3,3,2,3]],
+  {id: 'starlight', name: 'Stjernehimmelen', from: 'clock', icon: '🌠', speed: 397, courses: [
+    ['orbit', 'Månebanen', 'moon meteor / portal moon / islands moon / meteor islands', [[3290, 204], [6845, 79], [10500, 101]]],
+    ['comet', 'Kometrennen', 'rocket islands / moon rocket / meteor portal / rocket comet', [[3275, 115], [6470, 81], [10535, 87]]],
+    ['meteor', 'Meteortrappa', 'islands meteor / meteor moon / portal meteor / islands comet', [[3145, 79], [6515, 78], [10535, 87]]],
+    ['nebula', 'Stjernetåka', 'portal islands / moon portal / meteor rocket / portal comet', [[3275, 115], [6475, 79], [10535, 87]]],
+    ['supernova', 'Supernovaspurten', 'comet rocket / portal meteor / rocket islands / moon supernova', [[3290, 205], [6700, 80], [10355, 78]]],
   ]},
 ];
 
 const actionMapPositions = [[118, 226], [286, 207], [446, 167], [414, 63], [183, 70]];
 const quarterLength = 2800;
 
-function createActionCourse(name, theme, speed, heights, rhythms, courseIndex) {
-  const style = actionSections[theme];
-  const blocks = [];
-  const spikes = [];
-  const slides = [];
-  function addSpikes(x, count) {
-    for (let i = 0; i < count; i++) spikes.push([x + i * 35, 30]);
+// Each scene occupies at most 1,210 units. The course scripts above specify
+// the order by hand, with clear ground at each quarter for a checkpoint jump.
+function createActionCourse(name, theme, speed, script, challenge, coins) {
+  const level = {
+    name, theme, speed, length: quarterLength * 4, balloons: true,
+    blocks: [], spikes: [], slides: [], gaps: [], platforms: [],
+    launches: [], zones: [], overhead: [], signs: [], coins,
+  };
+  let origin = 0;
+  const block = (x, length, rise) => level.blocks.push([origin + x, length, rise]);
+  const spike = (x, count = 1) => {
+    for (let i = 0; i < count; i++) level.spikes.push([origin + x + i * 35, 30]);
+  };
+  const slide = (x, length, rise) => level.slides.push([origin + x, length, rise]);
+  const gap = (x, size) => level.gaps.push([origin + x, size]);
+  const gapWidth = 130 + challenge * 5;
+  const deck = (x, size, rise, motion = 0, wood = false) =>
+    level.platforms.push([origin + x, size, rise, motion, wood]);
+  const pad = (x, strength = 720) => level.launches.push([origin + x, 0, strength, 'pad']);
+  const air = (x, rise, strength, type) => level.launches.push([origin + x, rise, strength, type]);
+  const zone = (x, size, pace, pull, label) => level.zones.push([origin + x, size, pace, pull, label]);
+  const roof = (x, size, rise, motion = 0, type = 'press') =>
+    level.overhead.push([origin + x, size, rise, motion, type]);
+
+  const scenes = {
+    logs() {
+      gap(170, 490);
+      deck(307, 99, 25, 13, true);
+      deck(488, 92, 34, 13, true);
+      spike(851, 2);
+      gap(1015, gapWidth);
+    },
+    ford() {
+      gap(120, gapWidth);
+      spike(463, 2 + (challenge > 1));
+      gap(760, gapWidth + 10);
+      spike(1055);
+    },
+    flume() {
+      block(97, 122, 40);
+      block(249, 128, 67);
+      slide(377, 455, 67);
+      zone(378, 445, 1.19, 1, 'Vannsklie');
+      gap(875, gapWidth + 12);
+    },
+    tunnel() {
+      spike(111, 2);
+      roof(365, 345, 64, 0, 'rock');
+      gap(806, gapWidth);
+      spike(1091, 2);
+    },
+    falls() {
+      gap(224, 390);
+      pad(183, 865);
+      deck(440, 112, 95);
+      deck(611, 160, 65);
+      spike(655, 3);
+      deck(833, 104, 35);
+      gap(1060, gapWidth);
+    },
+    ledges() {
+      block(117, 108, 38);
+      block(269, 102, 65);
+      block(415, 102, 92);
+      block(560, 118, 117);
+      slide(678, 262, 117);
+      spike(1053, 2);
+    },
+    stairs() {
+      block(95, 100, 42);
+      block(242, 106, 71);
+      block(390, 106, 98);
+      block(540, 106, 126);
+      block(690, 94, 154);
+      slide(784, 400, 154);
+    },
+    spray() {
+      gap(236, 455);
+      pad(165, 760);
+      air(374, 141, 600, 'balloon');
+      deck(464, 117, 76);
+      deck(635, 132, 43);
+      gap(908, gapWidth + 8);
+    },
+    whirl() {
+      zone(90, 1020, 1.15, .85, 'Virvelstrøm');
+      gap(235, 235);
+      deck(348, 50, 22, 10, true);
+      roof(594, 166, 61, 0, 'rock');
+      spike(900, 3);
+    },
+    current() {
+      zone(113, 959, 1.26, 1, 'Sterk strøm');
+      spike(304, 3);
+      gap(608, gapWidth + 29);
+      spike(942, 3);
+    },
+    wave() {
+      zone(95, 1090, 1.32, .94, 'Flodbølge');
+      gap(259, gapWidth + 32);
+      spike(590, 3);
+      gap(860, gapWidth + 42);
+    },
+    gears() {
+      spike(127, 2);
+      roof(379, 150, 72, 10, 'gear');
+      spike(644, 3);
+      roof(908, 154, 68, 12, 'gear');
+    },
+    belt() {
+      zone(92, 1000, 1.28, 1, 'Transportbånd');
+      spike(285, 3);
+      roof(535, 160, 65, 8);
+      gap(839, gapWidth + 36);
+    },
+    press() {
+      roof(113, 190, 62, 14);
+      spike(424, 3);
+      roof(684, 175, 67, 16);
+      spike(1001, 2);
+    },
+    lifts() {
+      gap(135, 670);
+      deck(245, 110, 28, 16);
+      deck(410, 111, 49, 19);
+      deck(572, 110, 37, 16);
+      deck(733, 106, 22, 13);
+      spike(1034, 2);
+    },
+    pendulum() {
+      roof(102, 154, 68, 16, 'gear');
+      gap(363, gapWidth + 8);
+      roof(656, 160, 69, 15, 'gear');
+      spike(919, 3);
+    },
+    spring() {
+      pad(122, 1000);
+      gap(188, 579);
+      deck(437, 112, 132);
+      deck(611, 104, 87);
+      deck(775, 106, 50);
+      spike(1075, 3);
+    },
+    chute() {
+      pad(98, 980);
+      gap(178, 393);
+      deck(423, 146, 138);
+      slide(560, 450, 138);
+      zone(565, 450, 1.28, 1, 'Maskinrenne');
+      gap(1043, gapWidth);
+    },
+    moon() {
+      zone(92, 954, 1, .68, 'Lav tyngdekraft');
+      gap(208, 174 + challenge * 8);
+      roof(522, 157, 87, 0, 'meteor');
+      gap(815, 208 + challenge * 6);
+    },
+    islands() {
+      gap(142, 755);
+      deck(250, 100, 27);
+      deck(407, 102, 53);
+      deck(575, 104, 77);
+      deck(752, 114, 45);
+      spike(1080, 3);
+    },
+    portal() {
+      gap(202, 485);
+      air(194, 69, 570, 'portal');
+      deck(423, 122, 106);
+      deck(592, 112, 76);
+      deck(760, 91, 49);
+      roof(986, 135, 77, 0, 'meteor');
+    },
+    meteor() {
+      spike(107, 3);
+      roof(376, 126, 81, 26, 'meteor');
+      gap(601, gapWidth + 10);
+      roof(909, 157, 83, 25, 'meteor');
+    },
+    rocket() {
+      zone(91, 1080, 1.31, .83, 'Rakettfart');
+      gap(211, 207);
+      spike(576, 3);
+      gap(885, 235);
+    },
+    comet() {
+      pad(109, 840);
+      gap(181, 625);
+      air(333, 140, 640, 'balloon');
+      deck(421, 111, 100);
+      deck(590, 108, 65);
+      deck(751, 120, 33);
+      roof(1027, 116, 77, 19, 'meteor');
+    },
+    supernova() {
+      zone(83, 1085, 1.36, .72, 'Supernova');
+      gap(222, 233);
+      roof(593, 121, 81, 18, 'meteor');
+      gap(843, 271);
+    },
+  };
+  const sceneNames = {
+    logs: 'Flytende stokker', ford: 'Elvehopp', flume: 'Vannsklie', tunnel: 'Lav klippe',
+    falls: 'Fossehopp', ledges: 'Fossetrinn', stairs: 'Fossetrappa', spray: 'Sprettballong',
+    whirl: 'Virvelstrøm', current: 'Sterk strøm', wave: 'Flodbølge',
+    gears: 'Tannhjul', belt: 'Transportbånd', press: 'Mekanisk presse', lifts: 'Heiser',
+    pendulum: 'Pendler', spring: 'Fjærhopp', chute: 'Maskinrenne',
+    moon: 'Lav tyngdekraft', islands: 'Svevende øyer', portal: 'Hopp inn i portalen',
+    meteor: 'Meteorregn', rocket: 'Rakettfart', comet: 'Komethopp', supernova: 'Supernova',
+  };
+  for (const [quarter, pair] of script.split(' / ').entries()) {
+    const start = quarter * quarterLength;
+    for (const [index, scene] of pair.split(' ').entries()) {
+      origin = start + (index === 0 ? 140 : 1420);
+      level.signs.push([origin, sceneNames[scene]]);
+      scenes[scene]();
+    }
   }
-  for (const [quarter, stairCount] of heights.entries()) {
-    const origin = quarter * quarterLength;
-    const rhythm = rhythms[quarter];
-    for (const [i, position] of style.gaps.entries()) {
-      const count = i === quarter % style.gaps.length ? rhythm : 1 + (i + courseIndex + quarter) % 2;
-      addSpikes(origin + position, count);
-    }
-    const stairStart = origin + style.start + (quarter % 2) * 17;
-    const stairSpacing = 164 + (courseIndex % 3) * 3;
-    for (let stair = 0; stair < stairCount; stair++) {
-      blocks.push([stairStart + stair * stairSpacing, stair === stairCount - 1 ? 119 : 108, style.peaks[stair]]);
-    }
-    const [lastX, lastWidth, rise] = blocks.at(-1);
-    const slideStart = lastX + lastWidth;
-    const slideLength = style.slideLength + (quarter % 2) * 24;
-    slides.push([slideStart, slideLength, rise]);
-    addSpikes(slideStart + slideLength + 215, quarter % 2 === 0 ? rhythm : 2);
-    if (slideStart + slideLength + 560 <= origin + quarterLength - 120) {
-      addSpikes(slideStart + slideLength + 472, courseIndex > 1 ? 2 : 1);
-    }
-  }
-  return { name, theme, speed, length: quarterLength * 4, blocks, spikes, slides, balloons: true };
+  return level;
 }
 
 for (const region of actionWorlds) {
-  for (const [index, [id, name, heights, rhythms]] of region.courses.entries()) {
-    worlds[id] = createActionCourse(name, region.id, region.speed + index * 3, heights, rhythms, index);
+  for (const [index, [id, name, script, coins]] of region.courses.entries()) {
+    worlds[id] = createActionCourse(name, region.id, region.speed + index * 3, script, index, coins);
   }
 }
 
@@ -318,4 +499,7 @@ const characters = [
   { id: 'duck', name: 'Andungen', icon: '🐤', fur: '#c79c68', face: '#dfb983', requirement: 'Nå 50 %', unlock: record => record.best >= 50 },
   { id: 'crown', name: 'Prinsessa', icon: '👑', fur: '#ac7758', face: '#d49d71', requirement: 'Kom i mål', unlock: record => record.best === 100 },
   { id: 'rainbow', name: 'Regnbuen', icon: '🌈', fur: '#a27bc0', face: '#cba4df', requirement: 'Fullfør normalmodus', unlock: record => record.normal },
+  { id: 'river', name: 'Foss', icon: '💦', fur: '#759db1', face: '#a3d0df', world: 'falls', requirement: 'Fullfør Storfossen' },
+  { id: 'mechanic', name: 'Tannhjul', icon: '⚙️', fur: '#b4845e', face: '#ecc995', world: 'clock', requirement: 'Fullfør Klokketårnet' },
+  { id: 'astro', name: 'Stjerne', icon: '🌟', fur: '#9b86c9', face: '#d3c1f5', world: 'supernova', requirement: 'Fullfør Supernovaspurten' },
 ];
