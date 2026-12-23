@@ -9,8 +9,9 @@ const viewPlayerX = 205;
 const gravity = 1850;
 const jumpSpeed = 495;
 const step = 1 / 120;
+const easyPace = .85;
 const ui = Object.fromEntries(
-  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'ring-stars', 'panel', 'message', 'next-prompt', 'next-world', 'again', 'return-map', 'notice']
+  ['stage', 'jump', 'hud', 'menu', 'progress', 'percent', 'ring-stars', 'mode-badge', 'panel', 'message', 'next-prompt', 'next-modes', 'next-world', 'next-easy', 'again', 'return-map', 'notice']
     .map(id => [id, document.getElementById(id)])
 );
 
@@ -54,7 +55,7 @@ function notice(message, seconds) {
 
 function updateProgress() {
   const percent = state === 'won' ? 100 : Math.floor(100 * runner.x / world.length);
-  if (mode === 'normal' && (state === 'running' || state === 'won')) {
+  if (mode !== 'practice' && (state === 'running' || state === 'won')) {
     recordProgress(percent);
     recordUsageProgress(activeWorldId, percent);
   }
@@ -89,6 +90,7 @@ function start(selectedMode, selectedId = activeWorldId) {
   ui.jump.hidden = false;
   ui.hud.hidden = false;
   updateRingStars();
+  ui['mode-badge'].hidden = mode !== 'easy';
   ui.jump.focus({ preventScroll: true });
   if (practice) notice(world.cues[0][1], 3);
   else notice('Hopp gjennom en gullring for å aktivere et kontrollpunkt.', 2.7);
@@ -108,12 +110,15 @@ function showMenu(won = false) {
     confetti = makeConfetti();
     ui.message.textContent = attempts === 1 ? 'I mål på første forsøk!' : 'I mål etter ' + attempts + ' forsøk!';
     if (newUnlocks.length) ui.message.textContent += ' Ny figur: ' + newUnlocks.join(', ') + '!';
-    nextWorld = mode === 'normal' && mapNodes.find(node => node.from === activeWorldId && canPlayWorld(node));
+    nextWorld = mode !== 'practice' && mapNodes.find(node => node.from === activeWorldId && canPlayWorld(node));
+    if (mode === 'easy') ui.message.textContent += ' Fullført på lett.';
     if (mode === 'practice') ui.message.textContent = 'Fullført! Velg en vanlig bane på kartet når du er klar.';
-    ui['next-prompt'].hidden = ui['next-world'].hidden = !nextWorld;
+    ui['next-prompt'].hidden = ui['next-modes'].hidden = !nextWorld;
+    ui['next-world'].classList.toggle('primary', mode !== 'easy');
+    ui['next-easy'].classList.toggle('primary', mode === 'easy');
     ui['next-prompt'].textContent = nextWorld ? 'Vil du videre til ' + nextWorld.name + '?' : '';
     ui.again.classList.toggle('primary', !nextWorld);
-    (nextWorld ? ui['next-world'] : ui.again).focus({ preventScroll: true });
+    (nextWorld ? ui[mode === 'easy' ? 'next-easy' : 'next-world'] : ui.again).focus({ preventScroll: true });
     soundEffect('win');
   } else {
     saveGame();
@@ -153,11 +158,13 @@ function simulate(dt) {
   }
   jumpBuffer = Math.max(0, jumpBuffer - dt);
 
+  // A slower world clock preserves the distance a jump covers.
+  const motionStep = mode === 'easy' ? dt * easyPace : dt;
   const previousY = runner.y;
   const previousX = runner.x;
-  runner.x += world.speed * dt;
-  runner.vy += gravity * dt;
-  runner.y += runner.vy * dt;
+  runner.x += world.speed * motionStep;
+  runner.vy += gravity * motionStep;
+  runner.y += runner.vy * motionStep;
   runner.grounded = false;
 
   // The same compact hitbox is used throughout the visual rotation.
@@ -196,7 +203,7 @@ function simulate(dt) {
   if (runner.grounded) {
     runner.angle = 0;
   } else {
-    runner.rotation += dt * 2 * Math.PI / (2 * jumpSpeed / gravity);
+    runner.rotation += motionStep * 2 * Math.PI / (2 * jumpSpeed / gravity);
     runner.angle = runner.rotation;
   }
 
@@ -219,7 +226,7 @@ function simulate(dt) {
 
 function updateRingStars() {
   const rings = world.rings || [];
-  ui['ring-stars'].hidden = !rings.length || mode !== 'normal';
+  ui['ring-stars'].hidden = !rings.length || mode === 'practice';
   const count = ringStarsFor(activeWorldId).length;
   ui['ring-stars'].textContent = '⭐ ' + count + '/' + rings.length;
   ui['ring-stars'].setAttribute('aria-label', count + ' av ' + rings.length + ' gullstjerner');
@@ -433,9 +440,11 @@ function frame(timestamp) {
   requestAnimationFrame(frame);
 }
 
-ui['next-world'].addEventListener('click', () => {
-  if (state === 'won' && nextWorld) start(mode, nextWorld.id);
-});
+for (const [id, nextMode] of [['next-easy', 'easy'], ['next-world', 'normal']]) {
+  ui[id].addEventListener('click', () => {
+    if (state === 'won' && nextWorld) start(nextMode, nextWorld.id);
+  });
+}
 ui.again.addEventListener('click', () => start(mode));
 ui['return-map'].addEventListener('click', () => showMenu());
 ui.menu.addEventListener('click', () => showMenu());

@@ -13,6 +13,7 @@ function restoreLocalProgress(records) {
   progressRecords.clear();
   for (const [id, record] of Object.entries(records || {})) {
     const normalized = {best: Math.max(0, Math.min(100, Number(record?.best) || 0)), normal: record?.normal === true};
+    if (record?.easy === true) normalized.easy = true;
     if (Array.isArray(record?.stars)) {
       normalized.stars = [...new Set(record.stars.filter(index => Number.isInteger(index) && index >= 0 &&
         index < (worlds[id]?.rings?.length || 0)))];
@@ -69,17 +70,19 @@ function recordProgress(percent) {
   const current = progressRecords.get(activeWorldId) || emptyRecord;
   const best = Math.max(current.best, percent);
   const normal = current.normal || (percent === 100 && mode === 'normal');
-  if (best === current.best && normal === current.normal) return;
+  const easy = current.easy === true || (percent === 100 && mode === 'easy');
+  const easyChanged = easy !== (current.easy === true);
+  if (best === current.best && normal === current.normal && !easyChanged) return;
 
   const previouslyLocked = characters.filter(character => !available(character));
-  progressRecords.set(activeWorldId, {...current, best, normal});
+  progressRecords.set(activeWorldId, {...current, best, normal, ...(easy ? {easy: true} : {})});
   const unlocked = previouslyLocked.filter(available).map(character => character.name);
   if (unlocked.length) {
     newUnlocks.push(...unlocked);
     $('unlock-status').textContent = 'Ny figur: ' + unlocked.join(', ');
     if (percent < 100) notice('Ny figur: ' + unlocked.join(', '), 1.35);
   }
-  if (unlocked.length || best % 5 === 0 || normal !== current.normal) saveGame();
+  if (unlocked.length || best % 5 === 0 || normal !== current.normal || easyChanged) saveGame();
 }
 
 function ringStarsFor(id) {
@@ -220,7 +223,15 @@ function canPlayWorld(node) {
   const parent = mapNodes.find(entry => entry.id === node.from);
   const record = progressRecords.get(node.from);
   // Before the tutorial existed, a recorded completion opened the original route.
-  return record?.normal === true || (!parent.region && record?.best === 100);
+  return record?.normal === true || record?.easy === true || (!parent.region && record?.best === 100);
+}
+
+function completionLabel(record) {
+  if (record?.normal && record.easy) return 'Fullført på lett og normal';
+  if (record?.normal) return 'Fullført på normal';
+  if (record?.easy) return 'Fullført på lett';
+  if (record?.best === 100) return 'Fullført';
+  return '';
 }
 
 function selectWorld(id) {
@@ -237,12 +248,16 @@ function selectWorld(id) {
   for (const button of $('map').querySelectorAll('button')) {
     const option = mapNodes.find(entry => entry.id === button.dataset.world);
     button.textContent = (canPlayWorld(option) ? option.icon : '🔒') + ' ' + option.name;
+    const completion = completionLabel(progressRecords.get(option.id));
+    button.title = completion;
+    button.classList.toggle('completed', Boolean(completion));
+    button.setAttribute('aria-label', completion ? option.name + ', ' + completion.toLowerCase() : button.textContent);
     button.setAttribute('aria-pressed', String(option.id === id));
   }
   $('world-name').textContent = node.name;
   let detail = 'Kommer senere';
   if (playable) {
-    detail = record.normal ? 'Normalmodus fullført' : 'Best ' + record.best + ' %';
+    detail = completionLabel(record) || 'Best ' + record.best + ' %';
     const rings = worlds[id].rings;
     if (rings?.length) detail += ' · ⭐ ' + ringStarsFor(id).length + '/' + rings.length;
   } else if (worlds[id]) {
@@ -250,7 +265,7 @@ function selectWorld(id) {
     detail = 'Fullfør ' + prerequisite.name + ' for å åpne banen';
   }
   $('world-detail').textContent = node.difficulty + ' · ' + detail;
-  $('play').hidden = !playable;
+  $('play').parentElement.hidden = !playable;
 }
 
 function openGame() {
@@ -324,6 +339,7 @@ function soundEffect(effect) {
   notes[effect].forEach((pitch, index) => tone('effects', pitch, audio.currentTime + index * .105, .14, .06));
 }
 
+$('play-easy').addEventListener('click', () => start('easy', mapSelection));
 $('play').addEventListener('click', () => start('normal', mapSelection));
 $('practice').addEventListener('click', () => start('practice'));
 $('region-original').addEventListener('click', () => selectWorld('valley'));

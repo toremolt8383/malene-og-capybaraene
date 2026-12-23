@@ -2,12 +2,12 @@
 
 const scope = new URL(self.registration.scope);
 const prefix = 'capybara-' + scope.pathname + '-';
-const cacheName = prefix + 'gullstjerner-1';
+const cacheName = prefix + 'lettmodus-1';
 const pages = [
   './', './index.html', './manifest.webmanifest',
-  './style.css?v=gullstjerner', './install.js?v=hjemskjerm',
-  './worlds.js?v=gullstjerner', './usage.js?v=bruksinfo', './game.js?v=gullstjerner',
-  './scenery.js?v=glimmeroyene', './welcome.js?v=glimmeroyene', './lobby.js?v=gullstjerner',
+  './style.css?v=lettmodus', './install.js?v=hjemskjerm',
+  './worlds.js?v=gullstjerner', './usage.js?v=bruksinfo', './game.js?v=lettmodus',
+  './scenery.js?v=glimmeroyene', './welcome.js?v=glimmeroyene', './lobby.js?v=lettmodus',
   './icons/capybara-180.png', './icons/capybara-192.png', './icons/capybara-512.png',
 ];
 const knownFiles = new Set(pages.map(page => new URL(page, scope).href));

@@ -11,13 +11,13 @@
   <meta name="apple-mobile-web-app-title" content="Capybaraene">
   <script src="install.js?v=hjemskjerm" defer></script>
   <title>Malene og Capybaraene</title>
-  <link rel="stylesheet" href="style.css?v=gullstjerner">
+  <link rel="stylesheet" href="style.css?v=lettmodus">
   <script src="worlds.js?v=gullstjerner" defer></script>
   <script src="usage.js?v=bruksinfo" defer></script>
-  <script src="game.js?v=gullstjerner" defer></script>
+  <script src="game.js?v=lettmodus" defer></script>
   <script src="scenery.js?v=glimmeroyene" defer></script>
   <script src="welcome.js?v=glimmeroyene" defer></script>
-  <script src="lobby.js?v=gullstjerner" defer></script>
+  <script src="lobby.js?v=lettmodus" defer></script>
 </head>
 <body>
   <main>
@@ -101,7 +101,10 @@
               <h3 id="world-name">Capybaradalen</h3>
               <p id="world-detail"></p>
             </div>
-            <button id="play" type="button" class="primary">Spill</button>
+            <div class="play-modes" role="group" aria-label="Velg vanskelighetsgrad">
+              <button id="play-easy" type="button">Spill · Lett</button>
+              <button id="play" type="button" class="primary">Spill · Normal</button>
+            </div>
             <button id="practice" type="button">Øvingsbanen</button>
           </div>
         </section>
@@ -122,6 +125,7 @@
         <button id="menu" aria-label="Tilbake til verdenskartet">← Kart</button>
         <progress id="progress" aria-label="Fremgang i banen" max="100" value="0"></progress>
         <span id="percent">0 %</span>
+        <span id="mode-badge" hidden>Lett</span>
         <span id="ring-stars" hidden></span>
       </div>
       <div id="panel" class="panel" hidden>
@@ -129,7 +133,10 @@
           <h2 id="title">Du klarte det!</h2>
           <p id="message"></p>
           <p id="next-prompt" hidden></p>
-          <button id="next-world" class="primary" hidden>Gå videre</button>
+          <div id="next-modes" class="play-modes" role="group" aria-label="Velg vanskelighetsgrad for neste bane" hidden>
+            <button id="next-easy" type="button">Neste · Lett</button>
+            <button id="next-world" type="button" class="primary">Neste · Normal</button>
+          </div>
           <button id="again">Spill igjen</button>
           <button id="return-map">Til kartet</button>
         </div>
