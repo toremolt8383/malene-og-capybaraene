@@ -22,6 +22,7 @@ let checkpoint;
 let attempts;
 let heldKey = false;
 let heldPointer = null;
+let heldTouch = null;
 let jumpBuffer = 0;
 let elapsed = 0;
 let noticeUntil = 0;
@@ -38,6 +39,7 @@ resetRunner();
 function clearInput() {
   heldKey = false;
   heldPointer = null;
+  heldTouch = null;
   jumpBuffer = 0;
 }
 
@@ -121,7 +123,7 @@ function simulate(dt) {
   }
   if (state !== 'running') return;
 
-  if (runner.grounded && (heldKey || heldPointer !== null || jumpBuffer > 0)) {
+  if (runner.grounded && (heldKey || heldPointer !== null || heldTouch !== null || jumpBuffer > 0)) {
     runner.vy = -jumpSpeed;
     soundEffect('jump');
     runner.grounded = false;
@@ -390,8 +392,26 @@ ui.menu.addEventListener('click', () => showMenu());
 for (const name of ['contextmenu', 'selectstart']) {
   ui.stage.addEventListener(name, event => event.preventDefault());
 }
+// Cancel native touch gestures at their source. Canceling pointerdown alone
+// does not suppress all long-press gestures in Safari.
+ui.jump.addEventListener('touchstart', event => {
+  event.preventDefault();
+  if (state !== 'running' || heldTouch !== null) return;
+  heldTouch = event.changedTouches[0].identifier;
+  jumpBuffer = .12;
+}, { passive: false });
+
+ui.jump.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
+for (const name of ['touchend', 'touchcancel']) {
+  ui.jump.addEventListener(name, event => {
+    if (Array.from(event.changedTouches).some(touch => touch.identifier === heldTouch)) {
+      heldTouch = null;
+    }
+  });
+}
+
 ui.jump.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || heldPointer !== null || state !== 'running') return;
+  if (event.pointerType === 'touch' || event.button !== 0 || heldPointer !== null || state !== 'running') return;
   event.preventDefault();
   ui.jump.setPointerCapture(event.pointerId);
   heldPointer = event.pointerId;
