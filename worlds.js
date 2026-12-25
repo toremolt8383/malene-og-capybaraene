@@ -529,14 +529,13 @@ const stormCourses = [
   },
   {
     id: 'storm-mine', name: 'Tordengruva', icon: '⛏️', speed: 401, length: 6230,
-    hint: 'Slipp hoppknappen under pressene. Løp rett på fjærene!',
+    hint: 'Slipp hoppknappen under pressene. Trykk på de gule trampolinene!',
     overhead: [[350, 200, 63, 15], [889, 143, 70, 19], [1860, 166, 64, 14],
       [2420, 152, 60, 10], [3480, 168, 69, 20], [4010, 123, 67, 17], [4700, 132, 65, 14]],
     spikes: [[680, 32], [718, 32], [2195, 33], [2233, 33], [3770, 31], [3807, 31], [4970, 32], [5008, 32], [5550, 33], [5588, 33], [5980, 33]],
     launches: [[1200, 0, 940, 'pad'], [2740, 0, 865, 'pad']],
     gaps: [[1250, 305], [2790, 274], [4280, 157], [5260, 166]],
     platforms: [[1510, 104, 86], [3010, 102, 115]],
-    signs: [[1090, 'Løp på fjæra'], [2640, 'Fjærhopp']],
   },
   {
     id: 'storm-eye', name: 'Orkanens øye', icon: '🌀', speed: 408, length: 6470,

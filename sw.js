@@ -2,11 +2,11 @@
 
 const scope = new URL(self.registration.scope);
 const prefix = 'capybara-' + scope.pathname + '-';
-const cacheName = prefix + 'storm-1';
+const cacheName = prefix + 'trampoline-1';
 const pages = [
   './', './index.html', './manifest.webmanifest',
   './style.css?v=juleverden', './install.js?v=hjemskjerm',
-  './worlds.js?v=storm', './usage.js?v=bruksinfo', './game.js?v=storm',
+  './worlds.js?v=trampoline', './usage.js?v=bruksinfo', './game.js?v=trampoline',
   './scenery.js?v=storm', './welcome.js?v=glimmeroyene', './lobby.js?v=storm',
   './icons/capybara-180.png', './icons/capybara-192.png', './icons/capybara-512.png',
 ];

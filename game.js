@@ -8,6 +8,9 @@ const ground = 380;
 const viewPlayerX = 205;
 const gravity = 1850;
 const jumpSpeed = 495;
+const padHalfWidth = 33;
+const runnerHalfWidth = 15;
+const jumpBufferDuration = .12;
 const step = 1 / 120;
 const easyPace = .85;
 const ui = Object.fromEntries(
@@ -102,7 +105,7 @@ function start(selectedMode, selectedId = activeWorldId) {
     notice(world.sleighs.length ? 'Nissen plukker deg opp på sledeholdeplassen!' :
       'Hopp over pakker og sukkertøystenger.', 3);
   }
-  else if (world.coins) notice('Rosa ballonger gir kontrollpunkter. Løp over gule fjærer for å sprette.', 3.5);
+  else if (world.coins) notice('Rosa ballonger gir kontrollpunkter. Trykk på hopp når du står på en gul trampoline.', 3.5);
   else if (world.balloons) notice('Hopp på ballongene for stjerner og kontrollpunkter.', 2.7);
   else notice('Hopp gjennom en gullring for å aktivere et kontrollpunkt.', 2.7);
   updateProgress();
@@ -200,9 +203,13 @@ function simulate(dt) {
     updateProgress();
     return;
   }
-  const launch = world.launches?.find(([x, rise, , type]) => previousX < x && nextX >= x &&
-    (type === 'pad' ? runner.grounded && runner.y === ground :
-      !runner.grounded && Math.abs(runner.y - 22 - (ground - rise)) <= 32));
+  // Only a new press while touching the pad can trigger its boost.
+  const pad = runner.grounded && runner.y === ground && world.launches?.find(
+    ([x, , , type]) => type === 'pad' && Math.abs(previousX - x) <= padHalfWidth + runnerHalfWidth
+  );
+  const launch = !runner.grounded && world.launches?.find(([x, rise, , type]) =>
+    type !== 'pad' && previousX < x && nextX >= x &&
+    Math.abs(runner.y - 22 - (ground - rise)) <= 32);
   if (launch) {
     const [x, rise, strength, type] = launch;
     if (type === 'portal') runner.y = Math.min(runner.y, ground - 105);
@@ -214,8 +221,10 @@ function simulate(dt) {
     soundEffect(type === 'balloon' ? 'balloon' : 'jump');
   }
 
-  if (runner.grounded && (heldKey || heldPointer !== null || heldTouch !== null || jumpBuffer > 0)) {
-    runner.vy = -jumpSpeed;
+  const wantsJump = pad ? jumpBuffer === jumpBufferDuration :
+    heldKey || heldPointer !== null || heldTouch !== null || jumpBuffer > 0;
+  if (runner.grounded && wantsJump) {
+    runner.vy = pad ? -pad[2] : -jumpSpeed;
     soundEffect('jump');
     runner.grounded = false;
     runner.rotation = 0;
@@ -232,8 +241,8 @@ function simulate(dt) {
   runner.grounded = false;
 
   // The same compact hitbox is used throughout the visual rotation.
-  const left = runner.x - 15;
-  const right = runner.x + 15;
+  const left = runner.x - runnerHalfWidth;
+  const right = runner.x + runnerHalfWidth;
   for (const [x, size, rise] of world.blocks) {
     if (right <= x || left >= x + size) continue;
     const top = ground - rise;
@@ -619,7 +628,12 @@ function drawActionTerrain(camera) {
     if (screenX < -50 || screenX > width + 50) continue;
     const y = ground - rise;
     if (type === 'pad') {
-      rounded('#563b62', screenX - 33, y - 7, 65, 15, 6);
+      rounded('#563b62', screenX - padHalfWidth, y - 7, padHalfWidth * 2, 15, 6);
+      rounded('#27324c', screenX - 31, y - 63, 62, 24, 7);
+      ctx.fillStyle = '#ffdf84';
+      ctx.font = '900 15px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('TRYKK', screenX, y - 45);
       rounded('#fec864', screenX - 27, y - 12, 54, 9, 4);
       shape('#fff0ad', [[screenX - 12, y - 18], [screenX, y - 32], [screenX + 12, y - 18]]);
     } else if (type === 'balloon') {
@@ -779,7 +793,7 @@ ui.jump.addEventListener('touchstart', event => {
   event.preventDefault();
   if (state !== 'running' || heldTouch !== null) return;
   heldTouch = event.changedTouches[0].identifier;
-  jumpBuffer = .12;
+  jumpBuffer = jumpBufferDuration;
 }, { passive: false });
 
 ui.jump.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
@@ -796,7 +810,7 @@ ui.jump.addEventListener('pointerdown', event => {
   event.preventDefault();
   ui.jump.setPointerCapture(event.pointerId);
   heldPointer = event.pointerId;
-  jumpBuffer = .12;
+  jumpBuffer = jumpBufferDuration;
 });
 for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   ui.jump.addEventListener(name, event => {
@@ -804,7 +818,7 @@ for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   });
 }
 ui.jump.addEventListener('click', event => {
-  if (event.detail === 0 && state === 'running') jumpBuffer = .12;
+  if (event.detail === 0 && state === 'running') jumpBuffer = jumpBufferDuration;
 });
 window.addEventListener('keydown', event => {
   if (document.querySelector('dialog[open]')) return;
@@ -814,7 +828,7 @@ window.addEventListener('keydown', event => {
   event.preventDefault();
   if (state === 'running' && !event.repeat) {
     heldKey = true;
-    jumpBuffer = .12;
+    jumpBuffer = jumpBufferDuration;
   }
 });
 window.addEventListener('keyup', event => {
