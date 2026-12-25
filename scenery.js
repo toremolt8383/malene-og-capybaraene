@@ -61,6 +61,11 @@ const landscapes = {
     hills: ['#bb8e76', '#886c80'], soil: '#51454b', turf: '#b27864', stripe: '#ffd6a3', fleck: '#907775',
     landmark: clockworkLandmark,
   },
+  storm: {
+    sky: ['#263554', '#e49a85'], light: '#ffe1a1', haze: '#8192ac',
+    hills: ['#6c7996', '#475879'], soil: '#28304c', turf: '#427788', stripe: '#91f2e2', fleck: '#536082',
+    landmark: stormLandmark,
+  },
   christmas: {
     sky: ['#252643', '#797aab'], light: '#fff0bc', haze: '#a8aec7',
     hills: ['#a7bdcf', '#7d96ae'], soil: '#52708b', turf: '#ecf7fd', stripe: '#fff9f2', fleck: '#9cc4d6',
@@ -270,11 +275,32 @@ function sceneryTile(id, foreground) {
   return tile;
 }
 
+function stormLandmark(target, x, y) {
+  fillPath(target, '#394460', [[x - 83, y + 9], [x + 74, y + 9], [x + 32, y + 50], [x - 28, y + 72]]);
+  rounded('#648595', x - 86, y, 162, 12, 6, target);
+  for (const [dx, rise] of [[-48, 54], [-14, 118], [21, 79]]) {
+    rounded('#37405e', x + dx, y - rise, 27, rise, 4, target);
+    fillPath(target, '#416985', [[x + dx - 4, y - rise], [x + dx + 14, y - rise - 29], [x + dx + 31, y - rise]]);
+    for (let row = 14; row < rise; row += 25) {
+      rounded('#ffce85', x + dx + 10, y - row, 6, 9, 2, target);
+    }
+  }
+}
+
+const stormSkies = {
+  'storm-ridge': ['#295175', '#fcaf7c'],
+  'storm-towers': ['#664571', '#ffbd9a'],
+  'storm-bridge': ['#25688d', '#b7e7ef'],
+  'storm-mine': ['#271f46', '#ab5459'],
+  'storm-eye': ['#20284b', '#6ebcae'],
+};
+
 function drawScenery(id, camera) {
   const landscape = landscapes[id];
   const sky = ctx.createLinearGradient(0, 0, 0, ground);
-  sky.addColorStop(0, landscape.sky[0]);
-  sky.addColorStop(1, landscape.sky[1]);
+  const colors = stormSkies[activeWorldId] || landscape.sky;
+  sky.addColorStop(0, colors[0]);
+  sky.addColorStop(1, colors[1]);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, width, ground);
   ellipse(landscape.light, 758, 123, 69, 69);
@@ -283,6 +309,13 @@ function drawScenery(id, camera) {
     const y = 137 + i % 3 * 29;
     ellipse('#fff7e4', x, y, 51, 9);
     ellipse('#fff7e4', x - 13, y - 8, 23, 13);
+  }
+  if (id === 'storm' && !reducedMotion.matches) {
+    for (let i = 0; i < 30; i++) {
+      const x = width - (i * 173 + camera * .7 + elapsed * 92) % (width + 58);
+      const y = 50 + (i * 83) % 210;
+      shape('#ffffff55', [[x, y], [x + 42, y - 7], [x + 17, y - 1]]);
+    }
   }
   ctx.fillStyle = landscape.haze;
   ctx.fillRect(0, 278, width, ground - 278);

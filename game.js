@@ -81,7 +81,7 @@ function start(selectedMode, selectedId = activeWorldId) {
   ui.stage.setAttribute('aria-label', world.name);
   enableAudio();
   if (!practice) startUsageSession();
-  mode = selectedMode;
+  mode = world.challenge ? 'normal' : selectedMode;
   state = 'running';
   clearGameSelection();
   checkpoint = 0;
@@ -97,6 +97,7 @@ function start(selectedMode, selectedId = activeWorldId) {
   ui['mode-badge'].hidden = mode !== 'easy';
   ui.jump.focus({ preventScroll: true });
   if (practice) notice(world.cues[0][1], 3);
+  else if (world.challenge) notice(world.hint, 2.6);
   else if (world.theme === 'christmas') {
     notice(world.sleighs.length ? 'Nissen plukker deg opp på sledeholdeplassen!' :
       'Hopp over pakker og sukkertøystenger.', 3);
@@ -132,12 +133,15 @@ function showMenu(won = false) {
     confetti = makeConfetti(region || finalWorld ? 135 : 78);
     ui.message.textContent = attempts === 1 ? 'I mål på første forsøk!' : 'I mål etter ' + attempts + ' forsøk!';
     if (region) ui.message.textContent += ' ' + region.name + ' er åpent!';
+    if (activeWorldId === 'storm-eye') ui.message.textContent += ' Du klarte hele Stormøyene!';
     if (finalWorld) ui.message.textContent += ' Stjernehimmelen er fullført!';
     if (newUnlocks.length) ui.message.textContent += ' Ny figur: ' + newUnlocks.join(', ') + '!';
     nextWorld = mode !== 'practice' && mapNodes.find(node => node.from === activeWorldId && canPlayWorld(node));
     if (mode === 'easy') ui.message.textContent += ' Fullført på lett.';
     if (mode === 'practice') ui.message.textContent = 'Fullført! Velg en vanlig bane på kartet når du er klar.';
     ui['next-prompt'].hidden = ui['next-modes'].hidden = !nextWorld;
+    ui['next-easy'].hidden = Boolean(world.challenge);
+    ui['next-world'].textContent = world.challenge ? 'Neste · Vanskelig' : 'Neste · Normal';
     ui['next-world'].classList.toggle('primary', mode !== 'easy');
     ui['next-easy'].classList.toggle('primary', mode === 'easy');
     ui['next-prompt'].textContent = nextWorld ? 'Vil du videre til ' + nextWorld.name + '?' : '';
@@ -638,6 +642,7 @@ function drawActionTerrain(camera) {
     ctx.textAlign = 'left';
     ctx.fillText(label, left + 9, 160);
   }
+  if (!world.coins) return;
   const collected = coinsFor(activeWorldId);
   for (const [index, [x, rise]] of world.coins.entries()) {
     const left = x - camera;

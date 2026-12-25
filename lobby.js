@@ -241,6 +241,7 @@ function hasFinishedWorld(id) {
 }
 
 function canEnterRegion(region) {
+  if (region === 'storm') return stormRequirements.every(hasFinishedWorld);
   const {from} = mapRegions.find(entry => entry.id === region);
   return !from || hasFinishedWorld(from);
 }
@@ -252,8 +253,20 @@ function updateRegionControls(region) {
     button.textContent = (button.disabled ? '🔒 ' : '') + entry.name;
     button.setAttribute('aria-pressed', String(region === entry.id));
   }
+  const description = $('region-description');
+  if (region === 'storm') {
+    description.textContent = 'Ett forsøk om gangen. Krasjer du, starter du banen på nytt.';
+    return;
+  }
   const nextLocked = mapRegions.find(entry => !canEnterRegion(entry.id));
-  $('region-description').textContent = nextLocked
+  if (nextLocked?.id === 'storm') {
+    const missing = stormRequirements.filter(id => !hasFinishedWorld(id));
+    description.textContent = missing.length === 1
+      ? 'Fullfør ' + worlds[missing[0]].name + ' for å åpne Stormøyene.'
+      : 'Fullfør alle banene for å åpne Stormøyene. Du mangler ' + missing.length + ' baner.';
+    return;
+  }
+  description.textContent = nextLocked
     ? 'Fullfør ' + worlds[nextLocked.from].name + ' for å åpne ' + nextLocked.name + '.' : '';
 }
 
@@ -262,7 +275,8 @@ function canPlayWorld(node) {
     (!node.from || hasFinishedWorld(node.from));
 }
 
-function completionLabel(record) {
+function completionLabel(record, id) {
+  if (worlds[id].challenge && record?.normal) return 'Fullført på vanskelig';
   if (record?.normal && record.easy) return 'Fullført på lett og normal';
   if (record?.normal) return 'Fullført på normal';
   if (record?.easy) return 'Fullført på lett';
@@ -284,7 +298,7 @@ function selectWorld(id) {
   for (const button of $('map').querySelectorAll('button')) {
     const option = mapNodes.find(entry => entry.id === button.dataset.world);
     button.textContent = (canPlayWorld(option) ? option.icon : '🔒') + ' ' + option.name;
-    const completion = completionLabel(progressRecords.get(option.id));
+    const completion = completionLabel(progressRecords.get(option.id), option.id);
     button.title = completion;
     button.classList.toggle('completed', Boolean(completion));
     button.setAttribute('aria-label', completion ? option.name + ', ' + completion.toLowerCase() : button.textContent);
@@ -293,7 +307,7 @@ function selectWorld(id) {
   $('world-name').textContent = node.name;
   let detail = 'Kommer senere';
   if (playable) {
-    detail = completionLabel(record) || 'Best ' + record.best + ' %';
+    detail = completionLabel(record, id) || 'Best ' + record.best + ' %';
     const rings = worlds[id].rings;
     if (rings?.length) detail += ' · ⭐ ' + ringStarsFor(id).length + '/' + rings.length;
     if (worlds[id].coins) detail += ' · 🪙 ' + coinsFor(id).length + '/' + worlds[id].coins.length;
@@ -305,6 +319,8 @@ function selectWorld(id) {
     detail = 'Fullfør ' + prerequisite.name + ' for å åpne banen';
   }
   $('world-detail').textContent = node.difficulty + ' · ' + detail;
+  $('play-easy').hidden = Boolean(worlds[id].challenge);
+  $('play').textContent = worlds[id].challenge ? 'Spill · Vanskelig' : 'Spill · Normal';
   $('play').parentElement.hidden = !playable;
 }
 

@@ -495,6 +495,70 @@ for (const [id, level] of Object.entries(worlds)) {
   level.blocks = obstaclesOutsideCheckpoints(level.blocks, level.rings, 66);
 }
 
+// Stormøyene is a separate, single-run route. Add it after checkpoint generation.
+const stormCourses = [
+  {
+    id: 'storm-ridge', name: 'Vindeggen', icon: '🌬️', speed: 388, length: 5420,
+    hint: 'Følg pilene! Medvinden gir lengre hopp.',
+    spikes: [[395, 33], [433, 33], [1050, 34], [1090, 34], [1130, 34], [1880, 34],
+      [2195, 34], [2235, 34], [3090, 34], [3130, 34], [3660, 34], [4490, 34], [4530, 34], [5120, 34]],
+    gaps: [[690, 145], [1410, 208], [2500, 155], [2800, 128], [3370, 192], [3950, 203], [4790, 165]],
+    zones: [[900, 845, 1.32, 1], [2980, 1310, 1.28, .96]],
+    overhead: [[1635, 115, 74, 8], [4250, 111, 65, 9]],
+    signs: [[900, 'Medvind'], [1750, 'Vindstille'], [2980, 'Kastevind']],
+  },
+  {
+    id: 'storm-towers', name: 'Skyspirene', icon: '🏯', speed: 389, length: 5250,
+    hint: 'Klatre til topps og skli ned på andre siden!',
+    blocks: [[392, 95, 39], [546, 104, 71], [705, 101, 101], [865, 126, 131],
+      [1860, 91, 49], [2020, 92, 80], [2175, 102, 111], [2340, 88, 141], [2505, 132, 170],
+      [3610, 109, 49], [3780, 100, 76], [3940, 95, 106], [4100, 99, 132]],
+    slides: [[991, 308, 131], [2637, 452, 170], [4199, 236, 132]],
+    gaps: [[1480, 153], [3280, 146], [4590, 158]],
+    spikes: [[4890, 32], [4928, 32], [4966, 32]],
+  },
+  {
+    id: 'storm-bridge', name: 'Luftbroen', icon: '🌉', speed: 394, length: 5310,
+    hint: 'Hopp fra heis til heis over skyhavet.',
+    gaps: [[380, 1010], [1930, 750], [2980, 1200], [4660, 445]],
+    platforms: [[490, 96, 29, 9], [658, 85, 53, 9], [845, 99, 39, 9], [1055, 92, 26, 9], [1228, 97, 39, 9],
+      [2050, 102, 36, 9], [2225, 115, 63, 9], [2420, 106, 66, 9], [2600, 90, 35, 9],
+      [3120, 106, 28, 9], [3285, 88, 52, 9], [3455, 89, 77, 9], [3630, 99, 90, 9],
+      [3850, 89, 65, 9], [4050, 87, 32, 9], [4700, 76, 24, 9], [4885, 85, 47, 9], [5040, 70, 30, 9]],
+    spikes: [[1610, 31], [1646, 31], [2800, 31], [4450, 32]],
+  },
+  {
+    id: 'storm-mine', name: 'Tordengruva', icon: '⛏️', speed: 401, length: 6230,
+    hint: 'Slipp hoppknappen under pressene. Løp rett på fjærene!',
+    overhead: [[350, 200, 63, 15], [889, 143, 70, 19], [1860, 166, 64, 14],
+      [2420, 152, 60, 10], [3480, 168, 69, 20], [4010, 123, 67, 17], [4700, 132, 65, 14]],
+    spikes: [[680, 32], [718, 32], [2195, 33], [2233, 33], [3770, 31], [3807, 31], [4970, 32], [5008, 32], [5550, 33], [5588, 33], [5980, 33]],
+    launches: [[1200, 0, 940, 'pad'], [2740, 0, 865, 'pad']],
+    gaps: [[1250, 305], [2790, 274], [4280, 157], [5260, 166]],
+    platforms: [[1510, 104, 86], [3010, 102, 115]],
+    signs: [[1090, 'Løp på fjæra'], [2640, 'Fjærhopp']],
+  },
+  {
+    id: 'storm-eye', name: 'Orkanens øye', icon: '🌀', speed: 408, length: 6470,
+    hint: 'Lilla piler gir svevehopp. Gule piler gir ekstra fart.',
+    zones: [[240, 1110, 1, .7], [2480, 1150, 1.31, 1], [4910, 1260, 1.18, .76]],
+    signs: [[240, 'Svevehopp'], [2480, 'Full fart'], [4910, 'Orkan!']],
+    gaps: [[508, 238], [1030, 217], [2650, 212], [3360, 201], [3870, 770], [5110, 262], [5800, 288]],
+    blocks: [[1550, 106, 43], [1715, 106, 75], [1880, 108, 105]],
+    slides: [[1988, 331, 105]],
+    spikes: [[2990, 34], [3030, 34], [3070, 34], [5510, 34], [5550, 34], [6270, 34], [6310, 34]],
+    platforms: [[4010, 91, 34, 12], [4180, 95, 53, 14], [4350, 94, 77, 12], [4560, 90, 41, 14]],
+    overhead: [[4700, 143, 72, 12]],
+  },
+];
+
+for (const course of stormCourses) {
+  worlds[course.id] = {
+    theme: 'storm', challenge: true, rings: [], blocks: [], zones: [], overhead: [],
+    platforms: [], launches: [], signs: [], ...course,
+  };
+}
+
 // A node with level data opens when its prerequisite world has been completed.
 const mapNodes = [
   { id: 'valley', name: 'Capybaradalen', icon: '🌿', difficulty: 'Lett', x: 120, y: 235 },
@@ -514,6 +578,7 @@ const mapRegions = [
   { id: 'christmas', name: '🎄 Juleverden', first: christmasCourses[0].id },
   { id: 'islands', name: 'Glimmerøyene', first: 'pearl', from: 'volcano' },
   ...actionWorlds.map(region => ({id: region.id, name: region.name, first: region.courses[0][0], from: region.from})),
+  { id: 'storm', name: '⚡ Stormøyene', first: stormCourses[0].id },
 ];
 
 for (const region of actionWorlds) {
@@ -532,6 +597,15 @@ for (const [index, course] of christmasCourses.entries()) {
   mapNodes.push({
     id: course.id, name: course.name, x, y, region: 'christmas', icon: course.icon,
     difficulty: 'Middels', from: christmasCourses[index - 1]?.id,
+  });
+}
+
+const stormRequirements = mapNodes.map(node => node.id);
+for (const [index, course] of stormCourses.entries()) {
+  const [x, y] = actionMapPositions[index];
+  mapNodes.push({
+    id: course.id, name: course.name, x, y, region: 'storm', icon: course.icon,
+    difficulty: 'Vanskelig', from: stormCourses[index - 1]?.id,
   });
 }
 
